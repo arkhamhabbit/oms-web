@@ -19,7 +19,6 @@ import { INVITE_STATUS, InviteStatusBadge } from '@/components/invites/InviteSta
 import { useInvalidateInviteMutation, useInviteQuery, type Invite } from '@/api/invites'
 import { formatDateTime } from '@/lib/dates'
 
-
 /** Only an open invite (not yet claimed, expired or invalid) can be marked INVALID. */
 function isOpen(invite: Invite) {
   return invite.status === 'PENDING' || invite.status === 'VISITED'
@@ -36,7 +35,7 @@ function InviteDetailDialog({
 }) {
   return (
     <Dialog open={!!inviteId} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         {inviteId && <Detail inviteId={inviteId} canWrite={canWrite} />}
       </DialogContent>
     </Dialog>
@@ -161,7 +160,7 @@ function Detail({ inviteId, canWrite }: { inviteId: string; canWrite: boolean })
           <p className="text-xs text-muted-foreground">
             For a number that is wrong or unreachable. Invalid is final — the link stops working.
           </p>
-          <DialogFooter>
+          <DialogFooter className="-bottom-6">
             <Button
               variant="destructive"
               disabled={!reason.trim() || invalidate.isPending}
