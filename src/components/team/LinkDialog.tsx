@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { CheckIcon, CopyIcon } from 'lucide-react'
 
+import { CopyableValue } from '@/components/common/CopyableValue'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { copyText } from '@/lib/clipboard'
 
 export interface LinkDialogProps {
   open: boolean
@@ -28,11 +29,13 @@ export interface LinkDialogProps {
 function LinkDialog({ open, onOpenChange, title, description, link }: LinkDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription asChild>
-            <div className="flex flex-col gap-2 text-sm text-muted-foreground">{description}</div>
+            <div className="flex flex-col gap-2 text-sm wrap-anywhere text-muted-foreground">
+              {description}
+            </div>
           </DialogDescription>
         </DialogHeader>
         <CopyableLink link={link} />
@@ -40,7 +43,7 @@ function LinkDialog({ open, onOpenChange, title, description, link }: LinkDialog
           This link is shown once. Closing this dialog does not lose the member — a fresh link can
           be issued — but this one will not be shown again.
         </p>
-        <DialogFooter>
+        <DialogFooter className="-bottom-6">
           <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </DialogContent>
@@ -56,16 +59,15 @@ function CopyableLink({ link }: { link: string | undefined }) {
     if (!link) {
       return
     }
-    navigator.clipboard
-      .writeText(link)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false))
+    void copyText(link, 'Link').then(setCopied)
   }
 
   return (
     <div className="flex items-center gap-2">
-      <Input readOnly value={link ?? ''} aria-label="Link" onFocus={(e) => e.target.select()} />
-      <Button variant="outline" size="icon" onClick={copy} title="Copy link">
+      <CopyableValue className="flex-1 font-mono" role="group" aria-label="Link">
+        {link}
+      </CopyableValue>
+      <Button variant="outline" size="icon" onClick={copy} title="Copy link" aria-label="Copy link">
         {copied ? <CheckIcon /> : <CopyIcon />}
       </Button>
     </div>

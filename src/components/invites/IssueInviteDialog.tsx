@@ -49,7 +49,7 @@ function IssueInviteDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         {/* Mounted only while open, so each open starts from an empty form. */}
         {open && <IssueForm onOpenChange={onOpenChange} waitlistEntry={waitlistEntry} />}
       </DialogContent>
@@ -106,8 +106,8 @@ function IssueForm({
             Valid for seven days. The number&apos;s account is ready to claim from this link.
           </DialogDescription>
         </DialogHeader>
-        <InviteLinkPanel invite={issued} />
-        <DialogFooter>
+        <InviteLinkPanel invite={issued} focusCopy />
+        <DialogFooter className="-bottom-6">
           <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </>
