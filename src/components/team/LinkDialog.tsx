@@ -43,7 +43,7 @@ function LinkDialog({ open, onOpenChange, title, description, link }: LinkDialog
           This link is shown once. Closing this dialog does not lose the member — a fresh link can
           be issued — but this one will not be shown again.
         </p>
-        <DialogFooter className="-bottom-6">
+        <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </DialogContent>
