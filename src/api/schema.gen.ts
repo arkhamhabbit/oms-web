@@ -1733,9 +1733,12 @@ export interface paths {
          * Confirms an upload: OMS checks the stored object, measures it and writes its renditions
          * @description Confirms an upload: OMS checks the stored object, measures it and writes its renditions.
          *
-         *      <p>Images get WebP renditions at 200 (thumb), 800 (card) and 1600 (full) pixels on the long
-         *      edge, never upscaled. Videos — MP4 with H.264 only — get a poster frame at 1 second and the
-         *      same renditions of it. The item becomes <code>READY</code>.
+         *      <p>Images get WebP renditions at 200 (thumb), 800 (card) and 2400 (full) pixels on the long
+         *      edge, never upscaled. A transparent PNG or WebP keeps its transparency, soft edges included, in
+         *      every rendition. A JPEG's EXIF orientation is applied: its renditions are upright and its
+         *      <code>width</code> and <code>height</code> are the upright picture's; the original is kept byte for byte
+         *      as uploaded. Videos — MP4 with H.264 only — get a poster frame at 1 second and the same
+         *      renditions of it. The item becomes <code>READY</code>.
          *
          *      <p>Confirming a <code>READY</code> item returns it unchanged. <b>Refuses</b> (422) while nothing has
          *      been uploaded yet — the item stays <code>PENDING</code>; confirm again after the PUT — and a <code>

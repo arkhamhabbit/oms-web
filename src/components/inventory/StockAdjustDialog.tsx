@@ -260,7 +260,7 @@ function AdjustBody({ seed, onClose }: { seed?: StockFormSeed; onClose: () => vo
           {/* The server's sentence for a refused movement sits right under the quantity it refused. */}
           <RefusalText
             refusal={refusal}
-            knownFields={['variantId', 'warehouseId', 'batchId', 'reasonCode', 'quantity']}
+            knownFields={['variantId', 'warehouseId', 'batchId', 'reasonCode', 'quantity', 'note']}
           />
         </div>
         <LabelledInput
