@@ -179,6 +179,31 @@ describe('StockAdjustDialog', () => {
     )
   })
 
+  it('shows a refused note once, beside the note field', async () => {
+    const sentence = 'Note must not contain control characters.'
+    respond((call) =>
+      call.method === 'POST'
+        ? json(400, {
+            code: 'VALIDATION_FAILED',
+            message: 'Request validation failed.',
+            traceId: 'trace-test',
+            fieldErrors: [{ field: 'note', message: sentence }],
+          })
+        : call.url.pathname === '/api/admin/warehouses'
+          ? page([W31])
+          : page([])
+    )
+    const user = userEvent.setup()
+    render(<StockAdjustDialog open onOpenChange={() => {}} seed={seed} />)
+    await fill(user, '-1')
+    await user.type(screen.getByLabelText('Note (optional)'), 'recount')
+    await user.click(screen.getByRole('button', { name: 'Post movement' }))
+
+    await screen.findByText(sentence)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByLabelText('Note (optional)')).toHaveAccessibleDescription(sentence)
+  })
+
   it('keeps the same key when the request never reached the server', async () => {
     respond((call) => {
       if (call.method === 'POST') {
