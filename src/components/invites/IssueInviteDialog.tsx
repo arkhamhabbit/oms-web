@@ -107,7 +107,7 @@ function IssueForm({
           </DialogDescription>
         </DialogHeader>
         <InviteLinkPanel invite={issued} focusCopy />
-        <DialogFooter className="-bottom-6">
+        <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </>

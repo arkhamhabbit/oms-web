@@ -16,7 +16,10 @@ function DialogPortal(props: React.ComponentProps<typeof DialogPrimitive.Portal>
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+function DialogOverlay({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
@@ -68,8 +71,10 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot="dialog-footer"
       // Sticky so Save / Create stays in view however far the dialog body scrolls; the negative
       // margins let its background and rule run to the dialog's edges over the padding.
+      // A sticky offset is measured from inside DialogContent's padding, so it is -bottom-6 to
+      // cancel that p-6: with bottom-0 the bar floats 24px up, over the end of the content.
       className={cn(
-        'sticky bottom-0 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end',
+        'sticky -bottom-6 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end',
         className
       )}
       {...props}

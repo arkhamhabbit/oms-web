@@ -160,7 +160,7 @@ function Detail({ inviteId, canWrite }: { inviteId: string; canWrite: boolean })
           <p className="text-xs text-muted-foreground">
             For a number that is wrong or unreachable. Invalid is final — the link stops working.
           </p>
-          <DialogFooter className="-bottom-6">
+          <DialogFooter>
             <Button
               variant="destructive"
               disabled={!reason.trim() || invalidate.isPending}
