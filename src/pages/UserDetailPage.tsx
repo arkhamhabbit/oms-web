@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
 import { MemberTierCard } from '@/components/membership/MemberTierCard'
+import { MemberRewardsCard } from '@/components/rewards/MemberRewardsCard'
 import { UserAddressesCard, UserProfileChangesCard } from '@/components/users/UserProfileCards'
 import { UserRoleBadges, UserStatusBadge } from '@/components/users/UserStatusBadge'
 import { useBreadcrumb } from '@/layouts/breadcrumb-context'
@@ -23,7 +24,6 @@ import {
   type User,
 } from '@/api/users'
 import { formatDateTime } from '@/lib/dates'
-
 
 function BackLink() {
   return (
@@ -116,6 +116,9 @@ function UserDetailPage() {
       {has('identity.user.read') && <UserProfileChangesCard userId={user.id!} />}
       <RolesCard user={user} canWrite={canWrite} onError={fail} />
       {has('membership.read') && <MemberTierCard userId={user.id!} />}
+      {has('rewards.read') && (
+        <MemberRewardsCard userId={user.id!} name={user.name ?? user.mobile!} />
+      )}
       {canSuspend && <LifecycleCard user={user} onError={fail} />}
     </div>
   )

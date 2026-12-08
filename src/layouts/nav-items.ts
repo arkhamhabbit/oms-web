@@ -13,6 +13,7 @@ import {
   Send,
   Medal,
   Gift,
+  Trophy,
   Images,
   Tag,
   ShoppingBag,
@@ -48,6 +49,7 @@ export const navItems: NavItem[] = [
   { label: 'Pricing', to: '/pricing', icon: IndianRupee, permission: 'pricing.read' },
   { label: 'Membership', to: '/membership', icon: Medal, permission: 'membership.read' },
   { label: 'Earn rules', to: '/earn', icon: Gift, permission: 'earn.read' },
+  { label: 'Rewards', to: '/rewards', icon: Trophy, permission: 'rewards.read' },
   { label: 'Orders', to: '/orders', icon: ShoppingBag, permission: 'orders.read', group: 'Orders' },
   {
     label: 'Shipping',
