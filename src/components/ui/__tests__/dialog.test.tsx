@@ -29,4 +29,22 @@ describe('DialogFooter', () => {
     expect(footer).toHaveClass('sticky', '-bottom-6', '-mx-6', '-mb-6', 'border-t', 'bg-background')
     expect(footer).not.toHaveClass('bottom-0')
   })
+
+  it('keeps a focused field above the bar, without its own buttons scrolling the content', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Description</DialogDescription>
+          <DialogFooter>Buttons</DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
+
+    expect(screen.getByRole('dialog')).toHaveClass(
+      'has-data-[slot=dialog-footer]:scroll-pb-32',
+      'sm:has-data-[slot=dialog-footer]:scroll-pb-20'
+    )
+    expect(screen.getByText('Buttons')).toHaveClass('*:-scroll-mb-32', 'sm:*:-scroll-mb-20')
+  })
 })

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { MediaPicker, type PickedMedia } from '@/components/media/MediaPicker'
 import { MediaThumb } from '@/components/media/MediaThumb'
 import { toastApiError } from '@/lib/api-error'
+import { MEDIA_PLACES } from '@/lib/media-rules'
 import { moveItem } from '@/lib/reorder'
 import {
   useAddProductImageMutation,
@@ -95,7 +96,12 @@ function ProductLevelImages({ productId }: { productId: string }) {
 
       <div className="flex items-end gap-2">
         <div className="flex-1">
-          <MediaPicker label="image" value={picked} onChange={setPicked} />
+          <MediaPicker
+            label="image"
+            value={picked}
+            onChange={setPicked}
+            place={MEDIA_PLACES.productImage}
+          />
         </div>
         <Input
           placeholder="Alt text (optional)"
@@ -209,7 +215,12 @@ function VariantLevelImages({ productId, variant }: { productId: string; variant
       )}
       <div className="flex items-end gap-2">
         <div className="flex-1">
-          <MediaPicker label="image" value={picked} onChange={setPicked} />
+          <MediaPicker
+            label="image"
+            value={picked}
+            onChange={setPicked}
+            place={MEDIA_PLACES.variantImage}
+          />
         </div>
         <Input
           placeholder="Alt text (optional)"

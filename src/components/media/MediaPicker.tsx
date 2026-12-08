@@ -13,6 +13,7 @@ import { MediaThumb, type Thumbable } from '@/components/media/MediaThumb'
 import { MediaUploader } from '@/components/media/MediaUploader'
 import { usePermissions } from '@/auth/usePermissions'
 import type { Media, MediaKind, MediaRef } from '@/api/media'
+import type { MediaPlace } from '@/lib/media-rules'
 
 /** What a form holds for a media reference: the library id to send, and enough to draw it. */
 export interface PickedMedia {
@@ -49,6 +50,8 @@ export interface MediaPickerProps {
   /** Whether clearing is offered (a form field, yes; a slide's required media, no). */
   clearable?: boolean
   round?: boolean
+  /** What this place wants (`MEDIA_PLACES`): its hint is shown, and an upload is checked. */
+  place?: MediaPlace
 }
 
 type Mode = 'upload' | 'library'
@@ -66,6 +69,7 @@ function MediaPicker({
   disabled,
   clearable = true,
   round,
+  place,
 }: MediaPickerProps) {
   const { has } = usePermissions()
   const canUpload = has('catalog.media.write')
@@ -85,48 +89,51 @@ function MediaPicker({
     legacyUrl && !value ? `Replace with upload` : hasCurrent ? `Change ${label}` : `Add ${label}`
 
   return (
-    <div className="flex items-center gap-3">
-      <MediaThumb
-        media={value?.preview}
-        alt={value?.filename}
-        fallbackUrl={value ? undefined : legacyUrl}
-        className="size-14"
-        round={round}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {value ? (
-          <span className="truncate text-sm">{value.filename ?? 'From the library'}</span>
-        ) : legacyUrl ? (
-          <>
-            <span className="truncate text-sm text-muted-foreground" title={legacyUrl}>
-              {legacyUrl}
-            </span>
-            <span className="text-xs text-muted-foreground">Old URL — read-only</span>
-          </>
-        ) : (
-          <span className="text-sm text-muted-foreground">None</span>
-        )}
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        {actionLabel}
-      </Button>
-      {clearable && value && (
+    <div className="flex flex-col gap-1.5">
+      {place && <p className="text-xs text-muted-foreground">{place.hint}</p>}
+      <div className="flex items-center gap-3">
+        <MediaThumb
+          media={value?.preview}
+          alt={value?.filename}
+          fallbackUrl={value ? undefined : legacyUrl}
+          className="size-14"
+          round={round}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {value ? (
+            <span className="truncate text-sm">{value.filename ?? 'From the library'}</span>
+          ) : legacyUrl ? (
+            <>
+              <span className="truncate text-sm text-muted-foreground" title={legacyUrl}>
+                {legacyUrl}
+              </span>
+              <span className="text-xs text-muted-foreground">Old URL — read-only</span>
+            </>
+          ) : (
+            <span className="text-sm text-muted-foreground">None</span>
+          )}
+        </div>
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
           disabled={disabled}
-          onClick={() => onChange(null)}
+          onClick={() => setOpen(true)}
         >
-          Remove
+          {actionLabel}
         </Button>
-      )}
+        {clearable && value && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onChange(null)}
+          >
+            Remove
+          </Button>
+        )}
+      </div>
 
       <Dialog
         open={open}
@@ -183,6 +190,7 @@ function MediaPicker({
               onReady={setUploaded}
               useLabel={`Use this ${kinds.length === 2 ? 'file' : kinds[0] === 'IMAGE' ? 'image' : 'video'}`}
               onUse={pick}
+              place={place}
             />
           )}
           {mode === 'library' && canBrowse && (

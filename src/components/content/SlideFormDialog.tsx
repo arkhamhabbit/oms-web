@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MediaPicker, pickedFromRef, type PickedMedia } from '@/components/media/MediaPicker'
+import { MEDIA_PLACES } from '@/lib/media-rules'
 import { describeApiError } from '@/components/content/BlockFormDialog'
 import {
   useAddSlideMutation,
@@ -106,6 +107,7 @@ function SlideFormDialog({
               value={media}
               onChange={setMedia}
               clearable={false}
+              place={MEDIA_PLACES.slideMedia}
             />
           </div>
           <div className="flex flex-col gap-1.5">

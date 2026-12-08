@@ -39,8 +39,12 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        // The sticky footer covers the bottom of the scroll area, and the browser counts what is
+        // under it as visible: the scroll padding makes a focused field stop above the bar (W4.4).
+        // Taller below `sm`, where the footer stacks its buttons.
         className={cn(
           'fixed top-1/2 left-1/2 z-50 grid max-h-[90vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg duration-200',
+          'has-data-[slot=dialog-footer]:scroll-pb-32 sm:has-data-[slot=dialog-footer]:scroll-pb-20',
           className
         )}
         {...props}
@@ -75,6 +79,9 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
       // cancel that p-6: with bottom-0 the bar floats 24px up, over the end of the content.
       className={cn(
         'sticky -bottom-6 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end',
+        // Its own buttons are always in view: without this, focusing one would scroll the content
+        // to clear the dialog's scroll padding.
+        '*:-scroll-mb-32 sm:*:-scroll-mb-20',
         className
       )}
       {...props}

@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { MediaPicker, pickedFromRef, type PickedMedia } from '@/components/media/MediaPicker'
+import { MEDIA_PLACES } from '@/lib/media-rules'
 import { ApiClientError, applyApiErrorToForm } from '@/lib/api-error'
 import { slugify } from '@/lib/slug'
 import { useCreateBrandMutation, useUpdateBrandMutation, type Brand } from '@/api/brands'
@@ -199,6 +200,7 @@ function BrandFormDialog({ open, onOpenChange, brand }: BrandFormDialogProps) {
                       value={field.value ?? null}
                       onChange={field.onChange}
                       legacyUrl={brand?.legacyLogoUrl}
+                      place={MEDIA_PLACES.brandLogo}
                       round
                     />
                   </FormControl>
@@ -218,6 +220,7 @@ function BrandFormDialog({ open, onOpenChange, brand }: BrandFormDialogProps) {
                       value={field.value ?? null}
                       onChange={field.onChange}
                       legacyUrl={brand?.legacyBannerUrl}
+                      place={MEDIA_PLACES.brandBanner}
                     />
                   </FormControl>
                   <FormMessage />

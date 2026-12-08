@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { MediaPicker, pickedFromRef, type PickedMedia } from '@/components/media/MediaPicker'
+import { MEDIA_PLACES } from '@/lib/media-rules'
 import {
   useCreateBlockMutation,
   useUpdateBlockMutation,
@@ -119,7 +120,13 @@ function BlockFormDialog({ productId, open, onOpenChange, block }: BlockFormDial
           </div>
           <div className="flex flex-col gap-1.5">
             <Label>Circle icon</Label>
-            <MediaPicker label="icon" value={icon} onChange={setIcon} round />
+            <MediaPicker
+              label="icon"
+              value={icon}
+              onChange={setIcon}
+              round
+              place={MEDIA_PLACES.blockIcon}
+            />
             <p className="text-xs text-muted-foreground">
               Optional. Without one the block has no circle and appears on the wall only.
             </p>
