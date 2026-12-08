@@ -69,6 +69,11 @@ describe('TierLadderEditor — colour and badge (D7.18)', () => {
     expect(within(second).getByLabelText('Colour')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('says what to make beside the badge picker', () => {
+    render(<TierLadderEditor tiers={[tier()]} onChange={() => {}} />)
+    expect(screen.getByText('Square, 512 × 512 px, transparent PNG.')).toBeInTheDocument()
+  })
+
   it('offers a badge picker with a remove control, and locks it when read-only', () => {
     const badge = { id: 'm1', preview: { kind: 'IMAGE' as const }, filename: 'W3.5 badge' }
     const { rerender } = render(<TierLadderEditor tiers={[tier({ badge })]} onChange={() => {}} />)

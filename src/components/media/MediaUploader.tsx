@@ -4,7 +4,6 @@ import { UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MediaThumb } from '@/components/media/MediaThumb'
 import {
-  mediaKindOf,
   uploadMedia,
   useInvalidateMedia,
   useMediaItemQuery,
@@ -14,6 +13,7 @@ import {
 } from '@/api/media'
 import { isApiError } from '@/lib/api-error'
 import { formatBytes, formatDuration } from '@/lib/content-rules'
+import { acceptFor, limitsText, sizeNote, uploadRefusal, type MediaPlace } from '@/lib/media-rules'
 
 export interface MediaUploaderProps {
   kinds: MediaKind[]
@@ -24,6 +24,8 @@ export interface MediaUploaderProps {
   onUse?: (media: Media) => void
   /** An item deleted elsewhere on the page: its result line goes away instead of reading "Ready". */
   removedId?: string
+  /** Where the file is going, for the note on a wrong shape or a small size. */
+  place?: MediaPlace
 }
 
 const STAGE_LABELS: Record<UploadProgress['stage'], string> = {
@@ -37,7 +39,7 @@ const STAGE_LABELS: Record<UploadProgress['stage'], string> = {
  * and the server's own sentence when it refuses the size, the type or the file itself. An item
  * the server is still processing (PENDING) is polled until it is READY.
  */
-function MediaUploader({ kinds, onReady, useLabel, onUse, removedId }: MediaUploaderProps) {
+function MediaUploader({ kinds, onReady, useLabel, onUse, removedId, place }: MediaUploaderProps) {
   const inputRef = React.useRef<HTMLInputElement>(null)
   const invalidateMedia = useInvalidateMedia()
   const [progress, setProgress] = React.useState<UploadProgress | null>(null)
@@ -59,21 +61,19 @@ function MediaUploader({ kinds, onReady, useLabel, onUse, removedId }: MediaUplo
     }
   }, [current, onReady])
 
-  const accept = [
-    kinds.includes('IMAGE') ? 'image/*' : '',
-    kinds.includes('VIDEO') ? 'video/*' : '',
-  ]
-    .filter(Boolean)
-    .join(',')
   const kindsText =
     kinds.length === 2 ? 'an image or a video' : kinds[0] === 'IMAGE' ? 'an image' : 'a video'
 
   async function upload(file: File) {
     setError(null)
     setUploaded(null)
-    const kind = mediaKindOf(file.type)
-    if (!kind || !kinds.includes(kind)) {
-      setError(`"${file.name}" is not ${kindsText}. Choose ${kindsText} from your computer.`)
+    const refusal = uploadRefusal(file, kinds)
+    if (refusal) {
+      setError(refusal)
+      // Cleared so that choosing the same file again is a change, and is answered again.
+      if (inputRef.current) {
+        inputRef.current.value = ''
+      }
       return
     }
     try {
@@ -92,6 +92,7 @@ function MediaUploader({ kinds, onReady, useLabel, onUse, removedId }: MediaUplo
   }
 
   const busy = progress !== null
+  const note = current?.status === 'READY' ? sizeNote(current, place) : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -116,7 +117,7 @@ function MediaUploader({ kinds, onReady, useLabel, onUse, removedId }: MediaUplo
         <input
           ref={inputRef}
           type="file"
-          accept={accept}
+          accept={acceptFor(kinds)}
           className="sr-only"
           aria-label="File to upload"
           disabled={busy}
@@ -136,6 +137,7 @@ function MediaUploader({ kinds, onReady, useLabel, onUse, removedId }: MediaUplo
           Choose a file
         </Button>
       </div>
+      <p className="-mt-1 text-xs text-muted-foreground">{limitsText(kinds)}</p>
 
       {progress && (
         <div className="flex flex-col gap-1" role="status">
@@ -189,6 +191,12 @@ function MediaUploader({ kinds, onReady, useLabel, onUse, removedId }: MediaUplo
             </Button>
           )}
         </div>
+      )}
+
+      {note && (
+        <p role="note" className="text-sm text-amber-700">
+          {note}
+        </p>
       )}
     </div>
   )

@@ -13,6 +13,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { MoneyInput } from '@/components/form/MoneyInput'
 import { MediaPicker } from '@/components/media/MediaPicker'
+import { MEDIA_PLACES } from '@/lib/media-rules'
 import type { ApiFieldError } from '@/lib/api-error'
 import { blankTierDraft, maintainHint, parseWholeNumber, type TierDraft } from '@/lib/membership'
 import { swatchValue } from '@/lib/tier-colour'
@@ -177,6 +178,7 @@ function TierLadderEditor({
                 value={tier.badge}
                 disabled={readOnly}
                 onChange={(badge) => patch(index, { badge })}
+                place={MEDIA_PLACES.tierBadge}
               />
               <p className="text-xs text-muted-foreground">
                 Optional. An image from the media library; without one the badge is the colour and

@@ -29,6 +29,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { MediaPicker, pickedFromRef, type PickedMedia } from '@/components/media/MediaPicker'
+import { MEDIA_PLACES } from '@/lib/media-rules'
 import { ApiClientError, applyApiErrorToForm } from '@/lib/api-error'
 import { slugify } from '@/lib/slug'
 import { flattenCategoryTree } from '@/lib/category-tree-adapter'
@@ -254,6 +255,7 @@ function CategoryFormDialog({
                       value={field.value ?? null}
                       onChange={field.onChange}
                       legacyUrl={category?.legacyImageUrl}
+                      place={MEDIA_PLACES.categoryImage}
                     />
                   </FormControl>
                   <FormMessage />
@@ -272,6 +274,7 @@ function CategoryFormDialog({
                       value={field.value ?? null}
                       onChange={field.onChange}
                       legacyUrl={category?.legacyBannerUrl}
+                      place={MEDIA_PLACES.categoryBanner}
                     />
                   </FormControl>
                   <FormMessage />
