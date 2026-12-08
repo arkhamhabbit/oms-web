@@ -96,25 +96,24 @@ function MemberRewardsTable({
             {row.original.status && MEMBER_REWARD_STATUS_LABEL[row.original.status]}
           </Badge>
           {row.original.revokeReason && (
-            <span className="block max-w-48 text-xs text-muted-foreground">
+            <span className="block max-w-48 whitespace-normal text-xs text-muted-foreground">
               {row.original.revokeReason}
             </span>
+          )}
+          {has('rewards.grant') && canRevoke(row.original) && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-1 flex"
+              onClick={() => setTarget(row.original)}
+            >
+              Revoke
+            </Button>
           )}
         </>
       ),
     },
     { id: 'dates', header: 'Dates', cell: ({ row }) => <Dates row={row.original} /> },
-    {
-      id: 'actions',
-      header: '',
-      enableHiding: false,
-      cell: ({ row }) =>
-        has('rewards.grant') && canRevoke(row.original) ? (
-          <Button size="sm" variant="outline" onClick={() => setTarget(row.original)}>
-            Revoke
-          </Button>
-        ) : null,
-    },
   ]
 
   return (

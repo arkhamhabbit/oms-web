@@ -94,7 +94,7 @@ function RewardsPage() {
       id: 'name',
       header: 'Reward',
       cell: ({ row }) => (
-        <div className="max-w-72">
+        <div className="w-64 whitespace-normal">
           <Link
             to={`/rewards/${row.original.id}`}
             className="font-medium hover:underline"
