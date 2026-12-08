@@ -136,6 +136,10 @@ export const MEDIA_PLACES = {
     hint: `Square, ${px(BADGE)}, transparent PNG.`,
     check: check('square', [BADGE]),
   },
+  rewardPicture: {
+    hint: `Square, ${px(ICON)}. Shown on the reward's card.`,
+    check: check('square', [ICON]),
+  },
   brandLogo: NOT_SHOWN,
   brandBanner: NOT_SHOWN,
   categoryBanner: NOT_SHOWN,
