@@ -101,8 +101,8 @@ function MemberRewardsTable({
               className="block max-w-48 text-xs whitespace-normal underline underline-offset-2"
             >
               {row.original.status === 'CLAIMED'
-                ? 'In an order — awaiting payment'
-                : 'Used in an order'}
+                ? `In order ${row.original.orderNumber} — awaiting payment`
+                : `Used in order ${row.original.orderNumber}`}
             </Link>
           )}
           {row.original.revokeReason && (

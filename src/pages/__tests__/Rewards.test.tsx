@@ -12,6 +12,7 @@ import RewardsPage from '@/pages/RewardsPage'
 import RewardFormPage from '@/pages/RewardFormPage'
 import RewardDetailPage from '@/pages/RewardDetailPage'
 import { MemberRewardsCard } from '@/components/rewards/MemberRewardsCard'
+import { RewardProductLine } from '@/components/rewards/RewardText'
 import { givesText, plainSummary, requestOf, formOf, summaryPieces, whoText } from '@/lib/rewards'
 import type { Reward } from '@/api/rewards'
 
@@ -395,13 +396,15 @@ describe('reward page', () => {
 
   it('links a holder to the order a reward is in, without fetching the order', async () => {
     holders = [
-      { ...HELD, id: 'm3', status: 'CLAIMED', orderId: 'o1' },
-      { ...HELD, id: 'm4', status: 'USED', orderId: 'o2' },
+      { ...HELD, id: 'm3', status: 'CLAIMED', orderId: 'o1', orderNumber: 'HBT_10000012' },
+      { ...HELD, id: 'm4', status: 'USED', orderId: 'o2', orderNumber: 'HBT_10000013' },
     ]
     render('/rewards/r1')
-    const waiting = await screen.findByRole('link', { name: 'In an order — awaiting payment' })
+    const waiting = await screen.findByRole('link', {
+      name: 'In order HBT_10000012 — awaiting payment',
+    })
     expect(waiting).toHaveAttribute('href', '/orders/o1')
-    expect(screen.getByRole('link', { name: 'Used in an order' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Used in order HBT_10000013' })).toHaveAttribute(
       'href',
       '/orders/o2'
     )
@@ -513,5 +516,18 @@ describe('permissions', () => {
     render('/member')
     expect(await screen.findByRole('button', { name: 'Grant a reward' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Revoke' })).toBeInTheDocument()
+  })
+})
+
+describe('a reward product thumbnail', () => {
+  it('uses the served thumbUrl, and a placeholder when there is none', () => {
+    const product = { productName: 'Tee', skuCode: 'TEE', variantLabel: 'M' }
+    const { container, rerender } = rtlRender(
+      <RewardProductLine product={{ ...product, thumbUrl: 'https://cdn.test/tee.jpg' }} />
+    )
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/tee.jpg')
+    rerender(<RewardProductLine product={product} />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByLabelText('No image')).toBeTruthy()
   })
 })

@@ -31,8 +31,7 @@ function RewardProductLine({ product }: { product: Reward['product'] }) {
   if (!product) {
     return null
   }
-  const src =
-    product.thumbKey && /^https?:\/\//.test(product.thumbKey) ? product.thumbKey : undefined
+  const src = product.thumbUrl || undefined
   return (
     <div className="flex items-center gap-3 text-sm" data-testid="reward-product">
       <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
