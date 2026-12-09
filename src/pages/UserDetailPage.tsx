@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
 import { MemberTierCard } from '@/components/membership/MemberTierCard'
+import { MemberStepsCard } from '@/components/steps/MemberStepsCard'
 import { MemberRewardsCard } from '@/components/rewards/MemberRewardsCard'
 import { UserAddressesCard, UserProfileChangesCard } from '@/components/users/UserProfileCards'
 import { UserRoleBadges, UserStatusBadge } from '@/components/users/UserStatusBadge'
@@ -119,6 +120,7 @@ function UserDetailPage() {
       {has('rewards.read') && (
         <MemberRewardsCard userId={user.id!} name={user.name ?? user.mobile!} />
       )}
+      {has('steps.read') && <MemberStepsCard userId={user.id!} />}
       {canSuspend && <LifecycleCard user={user} onError={fail} />}
     </div>
   )

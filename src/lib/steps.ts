@@ -1,5 +1,11 @@
-import type { SettingsVersion, StepSettings } from '@/api/steps'
-import { formatDate } from '@/lib/dates'
+import type {
+  SettingsVersion,
+  StepCorrection,
+  StepDay,
+  StepReading,
+  StepSettings,
+} from '@/api/steps'
+import { formatDate, formatDateTime } from '@/lib/dates'
 
 export const SWITCH_OFF_MEANS =
   'Off: members do not see the step goal, no day is judged and nothing can be claimed. Steps that arrive are still kept.'
@@ -104,3 +110,85 @@ export const AWARD_STATUS_TEXT = {
   MISSED: 'Missed',
   CANCELLED: 'Cancelled',
 } as const
+
+// ---- A member's steps --------------------------------------------------------------------
+
+/** The India calendar date today, as YYYY-MM-DD. */
+export function indiaToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10)
+}
+
+/** First and last date of the month holding `date` (YYYY-MM-DD). */
+export function monthBounds(date: string): { from: string; to: string } {
+  const [y, m] = date.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const mm = String(m).padStart(2, '0')
+  return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, '0')}` }
+}
+
+/** The month before or after the one holding `date`, as a date inside it. */
+export function shiftMonth(date: string, by: number): string {
+  const [y, m] = date.split('-').map(Number)
+  const next = new Date(Date.UTC(y, m - 1 + by, 1))
+  return next.toISOString().slice(0, 10)
+}
+
+export function monthLabel(date: string): string {
+  const [y, m] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+/** What became of a day's earn, in words. */
+export function earnStateText(day: Pick<StepDay, 'earnState' | 'claimBy'>): string {
+  switch (day.earnState) {
+    case 'CLAIMABLE':
+      return `Can be claimed until ${formatDateTime(day.claimBy)}`
+    case 'CLAIMED':
+      return 'Claimed'
+    case 'LAPSED':
+      return 'Not claimed in time'
+    case 'WITHDRAWN':
+      return 'Removed by the team'
+    default:
+      return 'Nothing to claim'
+  }
+}
+
+export const READING_OUTCOME_TEXT: Record<NonNullable<StepReading['outcome']>, string> = {
+  APPLIED: 'Counted',
+  NOT_NEWER: 'Not newer than what we had',
+  IMPLAUSIBLE: 'Above the daily maximum — ignored',
+  TOO_LATE: 'Too late',
+  FUTURE: 'Future date',
+}
+
+export function readingOutcomeText(outcome: StepReading['outcome']): string {
+  return outcome ? READING_OUTCOME_TEXT[outcome] : ''
+}
+
+export function addDayConfirm(claimHours: number | undefined): string {
+  return `This counts as a day the goal was reached. It counts for the streak, and the member can claim that day's earn for ${claimHours ?? ''} hours from now. If it completes a milestone, the reward is handed out.`
+}
+export const REMOVE_DAY_CONFIRM =
+  "This day stops counting for the streak, and stays removed even if new step data arrives. If its earn was claimed, it is taken back from the member's balance. A milestone reward already handed out is kept — revoke it in Rewards if needed."
+
+/** The outcome of a removal, in words. */
+export function reversalText(outcome: StepCorrection['reversalOutcome']): string {
+  switch (outcome) {
+    case 'REVERSED':
+      return "The claimed credit was taken back from the member's balance."
+    case 'NOT_COVERED':
+      return 'The credit had already been spent and was not taken back.'
+    case 'NOT_CLAIMED':
+      return 'Nothing had been claimed, so there was nothing to take back.'
+    default:
+      return ''
+  }
+}
+
+export const TEST_FEED_NOTE =
+  'A test tool: this enters steps on a test server by hand. A real member app never does this.'
