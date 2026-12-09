@@ -95,6 +95,16 @@ function MemberRewardsTable({
           <Badge variant="outline">
             {row.original.status && MEMBER_REWARD_STATUS_LABEL[row.original.status]}
           </Badge>
+          {row.original.orderId && (
+            <Link
+              to={`/orders/${row.original.orderId}`}
+              className="block max-w-48 text-xs whitespace-normal underline underline-offset-2"
+            >
+              {row.original.status === 'CLAIMED'
+                ? 'In an order — awaiting payment'
+                : 'Used in an order'}
+            </Link>
+          )}
           {row.original.revokeReason && (
             <span className="block max-w-48 whitespace-normal text-xs text-muted-foreground">
               {row.original.revokeReason}

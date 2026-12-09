@@ -90,6 +90,21 @@ export function useMemberRewardsQuery(userId: string, page: number, size: number
   })
 }
 
+/** A reward's whole history — its own changes, every grant and revocation, and tier batches. */
+export function useRewardHistoryQuery(id: string, page: number, size: number, enabled = true) {
+  return useQuery({
+    queryKey: [REWARDS, 'history', id, page, size],
+    enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/admin/rewards/{id}/history', {
+          params: { path: { id }, query: { pageable: { page, size } } },
+        })
+      ),
+    placeholderData: (previous) => previous,
+  })
+}
+
 /** A reward's tier grants, newest first; read again every two seconds while one is running. */
 export function useGrantBatchesQuery(rewardId: string) {
   return useQuery({

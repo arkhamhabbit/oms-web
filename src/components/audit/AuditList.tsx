@@ -4,6 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '@/components/data-table/DataTable'
 import { Badge } from '@/components/ui/badge'
 import { useAuditEntriesQuery, type AuditEntry, type AuditListParams } from '@/api/audit'
+import { useRewardHistoryQuery } from '@/api/rewards'
 import { titleCaseCode } from '@/lib/labels'
 import { isApiError } from '@/lib/api-error'
 import { diffSnapshots, formatDiffValue, type DiffRow } from '@/lib/audit-diff'
@@ -100,13 +101,26 @@ function DiffView({ entry }: { entry: AuditEntry }) {
 /** The audit log's table for one set of filters. Give it a `key` of the filters to restart paging. */
 function AuditList({
   filters,
+  rewardHistoryOf,
   emptyMessage = 'No audit entries match these filters.',
 }: {
   filters: Omit<AuditListParams, 'page' | 'size'>
+  /** A reward's id: show `GET /api/admin/rewards/{id}/history` (grants and batches too). */
+  rewardHistoryOf?: string
   emptyMessage?: string
 }) {
   const [pageIndex, setPageIndex] = React.useState(0)
-  const query = useAuditEntriesQuery({ page: pageIndex, size: PAGE_SIZE, ...filters })
+  const audit = useAuditEntriesQuery(
+    { page: pageIndex, size: PAGE_SIZE, ...filters },
+    !rewardHistoryOf
+  )
+  const history = useRewardHistoryQuery(
+    rewardHistoryOf ?? '',
+    pageIndex,
+    PAGE_SIZE,
+    !!rewardHistoryOf
+  )
+  const query = (rewardHistoryOf ? history : audit) as typeof audit
 
   const columns: ColumnDef<AuditEntry, unknown>[] = [
     {

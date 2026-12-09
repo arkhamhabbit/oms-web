@@ -141,6 +141,12 @@ function OrderPaymentCard({ order, onStale }: { order: OrderDetail; onStale?: ()
                 <span className="text-xs font-normal text-muted-foreground">
                   issued {formatDateTime(order.invoice.issuedAt)}
                 </span>
+                {!!order.invoice.discountMinor && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    discount {rupees(order.invoice.discountMinor)}, taxable value after it{' '}
+                    {rupees(order.invoice.taxableMinor)}
+                  </span>
+                )}
               </span>
             ) : undefined}
           </Fact>

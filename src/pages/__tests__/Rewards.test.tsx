@@ -65,6 +65,7 @@ const HELD = {
 
 let permissions = ALL
 let reward: Reward = BITS
+let holders: Record<string, unknown>[] = []
 let list: Reward[] = [BITS]
 let batches: Record<string, unknown>[] = []
 let batchReads = 0
@@ -77,6 +78,7 @@ beforeEach(() => {
   resetFetch()
   permissions = ALL
   reward = BITS
+  holders = [HELD, { ...HELD, id: 'm2', status: 'USED' }]
   list = [BITS]
   batches = []
   batchReads = 0
@@ -99,7 +101,7 @@ beforeEach(() => {
       return json(200, reward)
     }
     if (path === '/api/admin/rewards/r1/holders' || path === '/api/admin/users/u1/rewards') {
-      return page([HELD, { ...HELD, id: 'm2', status: 'USED' }])
+      return page(holders)
     }
     if (path === '/api/admin/reward-grant-batches') {
       batchReads += 1
@@ -243,11 +245,62 @@ describe('reward form', () => {
     expect(screen.getByTestId('reward-summary')).toHaveTextContent('₹20.50 Carrots')
   })
 
-  it.each(['A product', 'A discount'])('says %s can only be a draft', async (kind) => {
+  it('has no notice that a product or discount cannot be switched on', async () => {
     const user = userEvent.setup()
     render('/rewards/new')
-    await user.click(await screen.findByRole('radio', { name: kind }))
-    expect(screen.getByText(/cannot be switched on until/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('radio', { name: 'A discount' }))
+    expect(screen.queryByText(/cannot be switched on until/)).not.toBeInTheDocument()
+  })
+
+  it('sends the discount limit in paise, and says it in the summary', async () => {
+    const user = userEvent.setup()
+    render('/rewards/new')
+    await user.click(await screen.findByRole('radio', { name: 'A discount' }))
+    await user.type(screen.getByLabelText('Percent off'), '20')
+    await user.type(screen.getByLabelText('Up to (₹, optional)'), '200')
+    await user.type(screen.getByLabelText('Name'), 'Twenty')
+    expect(screen.getByTestId('reward-summary')).toHaveTextContent('20% off one order, up to ₹200')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect(writes()[0].body).toMatchObject({
+      kind: 'DISCOUNT',
+      discountPercent: 20,
+      discountLimitMinor: 20000,
+    })
+  })
+
+  it('freezes the discount limit once the reward is on', async () => {
+    reward = {
+      ...BITS,
+      kind: 'DISCOUNT',
+      discountPercent: 10,
+      discountLimitMinor: 5000,
+      status: 'ACTIVE',
+    }
+    render('/rewards/r1/edit')
+    expect(await screen.findByLabelText('Up to (₹, optional)')).toBeDisabled()
+  })
+
+  it('shows a refusal naming the limit beside it', async () => {
+    write = () =>
+      refusal(400, 'VALIDATION_FAILED', 'Some fields are wrong.', [
+        { field: 'discountLimitMinor', message: 'A limit must be at least ₹1.' },
+      ] as never)
+    const user = userEvent.setup()
+    render('/rewards/new')
+    await user.click(await screen.findByRole('radio', { name: 'A discount' }))
+    await user.type(screen.getByLabelText('Percent off'), '20')
+    await user.type(screen.getByLabelText('Name'), 'Twenty')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('A limit must be at least ₹1.')).toBeInTheDocument()
+  })
+
+  it('says a product may be one that is not on sale, and that it takes real stock', async () => {
+    const user = userEvent.setup()
+    render('/rewards/new')
+    await user.click(await screen.findByRole('radio', { name: 'A product' }))
+    expect(screen.getByText(/not on sale, such as a sample/)).toBeInTheDocument()
+    expect(screen.getByText(/This takes real stock/)).toBeInTheDocument()
   })
 
   it('freezes the terms of a reward that is on and refuses a lower cap', async () => {
@@ -290,11 +343,69 @@ describe('reward page', () => {
     expect(writes()[0].body).toEqual({ version: 2 })
   })
 
-  it('disables Switch on for a discount, with the reason', async () => {
-    reward = { ...BITS, kind: 'DISCOUNT', discountPercent: 20 }
+  it.each(['PRODUCT', 'DISCOUNT'] as const)('switches a %s reward on', async (kind) => {
+    reward = { ...BITS, kind, discountPercent: 20, productQuantity: 1, productUnitPriceMinor: 0 }
+    const user = userEvent.setup()
     render('/rewards/r1')
-    expect(await screen.findByRole('button', { name: 'Switch on' })).toBeDisabled()
-    expect(screen.getByText(/need order support/)).toBeInTheDocument()
+    const on = await screen.findByRole('button', { name: 'Switch on' })
+    expect(on).toBeEnabled()
+    expect(screen.queryByText(/need order support/)).not.toBeInTheDocument()
+    await user.click(on)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Switch on' }))
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect(writes()[0].url.pathname).toBe('/api/admin/rewards/r1/activate')
+  })
+
+  it('draws the product from the response, with no other request, and marks an archived one', async () => {
+    reward = {
+      ...BITS,
+      kind: 'PRODUCT',
+      variantId: 'v1',
+      productQuantity: 1,
+      productUnitPriceMinor: 0,
+      product: {
+        productName: 'Oat Tee',
+        variantLabel: 'Large',
+        skuCode: 'TEE-L',
+        mrpMinor: 79900,
+        archived: true,
+      },
+    }
+    render('/rewards/r1')
+    const product = await screen.findByTestId('reward-product')
+    expect(product).toHaveTextContent('Oat Tee — Large')
+    expect(product).toHaveTextContent('MRP ₹799')
+    expect(product).toHaveTextContent('Archived')
+    expect(screen.getAllByText(/Free: Oat Tee \(Large\) — archived × 1/).length).toBeGreaterThan(0)
+    await waitFor(() => expect(calls.length).toBeGreaterThan(2))
+    const paths = calls.map((c) => c.url.pathname)
+    expect(paths.some((p) => p.includes('/pricing/') || p === '/api/admin/products')).toBe(false)
+    expect(paths.some((p) => p.includes('/media/'))).toBe(false)
+  })
+
+  it("reads the History tab from the reward's history operation", async () => {
+    const user = userEvent.setup()
+    render('/rewards/r1')
+    await user.click(await screen.findByRole('tab', { name: 'History' }))
+    await waitFor(() =>
+      expect(calls.map((c) => c.url.pathname)).toContain('/api/admin/rewards/r1/history')
+    )
+    expect(calls.map((c) => c.url.pathname)).not.toContain('/api/admin/audit-entries')
+  })
+
+  it('links a holder to the order a reward is in, without fetching the order', async () => {
+    holders = [
+      { ...HELD, id: 'm3', status: 'CLAIMED', orderId: 'o1' },
+      { ...HELD, id: 'm4', status: 'USED', orderId: 'o2' },
+    ]
+    render('/rewards/r1')
+    const waiting = await screen.findByRole('link', { name: 'In an order — awaiting payment' })
+    expect(waiting).toHaveAttribute('href', '/orders/o1')
+    expect(screen.getByRole('link', { name: 'Used in an order' })).toHaveAttribute(
+      'href',
+      '/orders/o2'
+    )
+    expect(calls.some((c) => c.url.pathname.startsWith('/api/admin/orders'))).toBe(false)
   })
 
   it('ends after saying holders keep it', async () => {

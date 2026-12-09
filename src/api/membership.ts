@@ -165,3 +165,25 @@ export function useRunCyclesMutation() {
     onSuccess: invalidate,
   })
 }
+
+/** Sets a member's tier by hand (`membership.tier.set`); `version` is the one read from the tier. */
+export function useSetUserTierMutation(userId: string) {
+  const queryClient = useQueryClient()
+  // A rise can hand out tier rewards, and the change is audited.
+  const invalidate = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: [MEMBERSHIP_KEY] }),
+      queryClient.invalidateQueries({ queryKey: ['rewards'] }),
+      queryClient.invalidateQueries({ queryKey: ['audit-entries'] }),
+    ])
+  return useMutation({
+    mutationFn: (body: Schemas['SetTierRequest']) =>
+      unwrap<UserTier>(
+        api.POST('/api/admin/membership/users/{userId}/tier', {
+          params: { path: { userId } },
+          body,
+        })
+      ),
+    onSuccess: invalidate,
+  })
+}

@@ -1937,7 +1937,37 @@ export interface paths {
          */
         get: operations["membershipUserTier"];
         put?: never;
-        post?: never;
+        /**
+         * <b>Sets a member's tier by hand</b>
+         * @description <b>Sets a member's tier by hand</b>, with a reason. Answers the member's tier as it now
+         *      stands.
+         *
+         *      <p><b>The ladder's rules carry on from the tier that was set; nothing is pinned.</b> The cycle
+         *      is unchanged: earning still promotes at once, and at the cycle's end the maintain rule applies
+         *      to the tier set, as for any member. <b>A rise counts as reaching every tier passed, for tier
+         *      rewards</b> — say so before the admin confirms. A lowering grants nothing and takes no
+         *      reward away.
+         *
+         *      <p>Recorded in the tier history as <code>ADMIN_SET</code> with you and the reason; audited as <code>
+         *      membership.member_tier.set</code> (entity <code>member_tier</code>, id the user's) with the tier before
+         *      and after and the reason. <b>Requires <code>membership.tier.set</code>.</b>
+         *
+         *      <ul>
+         *        <li>400 <code>VALIDATION_FAILED</code> on a missing reason or version, or a <code>tierCode</code> that
+         *            is not a tier of the ladder in effect (the field error lists the codes).
+         *        <li>404 <code>NOT_FOUND</code> for a user that does not exist or has been deleted.
+         *        <li>409 <code>VERSION_CONFLICT</code> when the member's tier moved since the <code>version</code> you
+         *            read — including a promotion or cycle end that was due and was recorded first.
+         *        <li>422 <code>BUSINESS_RULE_VIOLATION</code>, with the sentence, for an account that is not
+         *            ACTIVE, a user who is not yet a member, the tier they already hold, and a tier below what
+         *            their earnings this cycle already qualify them for (it names that tier).
+         *      </ul>
+         *
+         *     **Requires permission:** `membership.tier.set`.
+         *
+         *     **Concurrency** — send back the `version` you read. If the record has been changed by someone else since, this returns **409 `VERSION_CONFLICT`** with a `version` field error and writes nothing. Re-read it, show the operator what moved, and submit again with the new `version`.
+         */
+        post: operations["membershipSetUserTier"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1953,10 +1983,12 @@ export interface paths {
         };
         /**
          * A member's tier history, newest first: every provisioning, promotion, cycle end (maintained or
-         *      dropped), legacy start and version re-evaluation.
+         *      dropped), legacy start, version re-evaluation and admin's set.
          * @description A member's tier history, newest first: every provisioning, promotion, cycle end (maintained or
-         *      dropped), legacy start and version re-evaluation. Append-only. 404 <code>NOT_FOUND</code> for a user
-         *      that does not exist or has been deleted.
+         *      dropped), legacy start, version re-evaluation and admin's set. Append-only. An admin's set
+         *      (<code>ADMIN_SET</code>) carries their reason as <code>note</code>; every row made by a team member names
+         *      them (<code>actorName</code>). 404 <code>NOT_FOUND</code> for a user that does not exist or has been
+         *      deleted.
          *
          *     **Requires permission:** `membership.read`.
          */
@@ -5061,11 +5093,13 @@ export interface paths {
          *      rewards.publish</code>.
          *
          *      <p>The definition is checked against the world: its tier codes must be in the ladder in effect,
-         *      its picture usable, its variant existing, its offer end in the future — 400 <code>
-         *      VALIDATION_FAILED</code> otherwise. Members already in a tier-reached reward's tier are not given it;
-         *      grant it to the tier for that. <b>A product or discount reward cannot be activated yet</b>: 422
-         *      <code>BUSINESS_RULE_VIOLATION</code> — they become available with order support. Also 422 on a
-         *      reward that is not a draft; 409 <code>VERSION_CONFLICT</code> on a stale <code>version</code>.
+         *      its picture usable, a product reward's variant existing, on a product that is not archived and
+         *      with an MRP (it need not be live, sold or visible to any tier: D15.19), its offer end in the
+         *      future — 400 <code>VALIDATION_FAILED</code> otherwise. Members already in a tier-reached reward's
+         *      tier are not given it; grant it to the tier for that. Product and discount rewards are used in
+         *      an order (2.16): an active product reward's variant gets a published stock counter, so the
+         *      storefront can hold it. 422 on a reward that is not a draft; 409 <code>VERSION_CONFLICT</code> on a
+         *      stale <code>version</code>.
          *
          *     **Requires permission:** `rewards.publish`.
          *
@@ -5151,6 +5185,34 @@ export interface paths {
          *     **Requires permission:** `rewards.grant`.
          */
         post: operations["rewardGrantRewardToMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/rewards/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A reward's history, newest first (2.16): the audit entries of the reward, of every member
+         *      reward of it — grants and revocations — and of its tier-grant batches, in one list. System
+         *      grants, claims and expiries are not audited; their record is the member reward and the ledger.
+         *      404 <code>NOT_FOUND</code> for an unknown reward.
+         * @description A reward's history, newest first (2.16): the audit entries of the reward, of every member
+         *      reward of it — grants and revocations — and of its tier-grant batches, in one list. System
+         *      grants, claims and expiries are not audited; their record is the member reward and the ledger.
+         *      404 <code>NOT_FOUND</code> for an unknown reward.
+         *
+         *     **Requires permission:** `rewards.read`.
+         */
+        get: operations["rewardRewardHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8576,6 +8638,12 @@ export interface components {
              */
             carrotsMinor?: number;
             currency?: string;
+            /**
+             * Format: int64
+             * @description what a discount reward took off the goods (2.16) — a discount on the
+             *          taxable value, spread over the discounted lines; 0 when none
+             */
+            discountMinor?: number;
             financialYear?: string;
             gstBreakdown?: components["schemas"]["GstRateResponse"][];
             /** Format: int64 */
@@ -8596,7 +8664,7 @@ export interface components {
             shippingMinor?: number;
             /**
              * Format: int64
-             * @description the goods before tax: <code>itemTotalMinor - gstMinor</code>
+             * @description the goods before tax: <code>itemTotalMinor - discountMinor - gstMinor</code>
              */
             taxableMinor?: number;
         };
@@ -8894,6 +8962,11 @@ export interface components {
             /** Format: uuid */
             creditEntryId?: string;
             currency?: string;
+            /**
+             * Format: int64
+             * @description DISCOUNT: the most it takes off, as given; null for no limit
+             */
+            discountLimitMinor?: number;
             /** Format: int32 */
             discountPercent?: number;
             /** Format: date-time */
@@ -8914,10 +8987,12 @@ export interface components {
             memberName?: string;
             /**
              * Format: uuid
-             * @description the order a product or discount reward is attached to — always null until
-             *          Rewards II
+             * @description the order a product or discount reward is in: awaiting payment while CLAIMED,
+             *          the order it was used in when USED (2.16); null otherwise
              */
             orderId?: string;
+            /** @description PRODUCT: what the variant is (2.16); null for any other kind */
+            product?: components["schemas"]["RewardProductResponse"];
             /** Format: int32 */
             productQuantity?: number;
             /** Format: int64 */
@@ -9024,6 +9099,20 @@ export interface components {
             currency?: string;
             /** Format: date-time */
             deliveredAt?: string;
+            /**
+             * Format: uuid
+             * @description the member's discount reward; null when none
+             */
+            discountMemberRewardId?: string | null;
+            /**
+             * Format: int64
+             * @description what a discount reward took off the bought lines (2.16); 0 when none.
+             *          <code>payableMinor = itemTotalMinor + shippingMinor - discountMinor -
+             *          carrotsRedeemedMinor</code>; the refundable amount is the payment, so it already excludes it
+             */
+            discountMinor?: number;
+            /** @description that reward's name now; null when none */
+            discountRewardName?: string | null;
             /** Format: int64 */
             earnCarrotsMinor?: number;
             /**
@@ -9176,6 +9265,12 @@ export interface components {
              * @description the Bits one unit cost on top; null unless <code>paidWithBits</code>
              */
             bitsPerUnit?: number;
+            /**
+             * Format: int64
+             * @description a bought line's share of the order's discount; its GST is on <code>
+             *          lineTotalMinor - discountShareMinor</code>. 0 on a reward line
+             */
+            discountShareMinor?: number;
             gstRate?: number;
             /** Format: int64 */
             lineBits?: number;
@@ -9185,11 +9280,16 @@ export interface components {
             lineNumber?: number;
             /** Format: int64 */
             lineTotalMinor?: number;
+            /**
+             * Format: uuid
+             * @description the member's reward a reward line is; null on a bought line
+             */
+            memberRewardId?: string | null;
             optionLabels?: string[];
             paidWithBits?: boolean;
             /**
-             * @description where the price came from: <code>BASE</code>, an override source, or <code>
-             *          BITS_PRICE</code>
+             * @description where the price came from: <code>BASE</code>, an override source, <code>
+             *          BITS_PRICE</code>, or <code>REWARD</code> on a reward line (2.16)
              */
             priceSource?: string;
             /**
@@ -9204,6 +9304,10 @@ export interface components {
             quantity?: number;
             /** Format: uuid */
             reservationId?: string;
+            /** @description a reward's product at ₹0 or ₹1 (2.16), outside the discount */
+            rewardLine?: boolean;
+            /** @description that reward's name now; null on a bought line */
+            rewardName?: string | null;
             skuCode?: string;
             /** Format: int64 */
             unitMrpMinor?: number;
@@ -9359,6 +9463,12 @@ export interface components {
             /** @description who placed it */
             createdBy?: components["schemas"]["CreatedByResponse"];
             currency?: string;
+            /**
+             * Format: int64
+             * @description what a discount reward took off the goods (2.16); 0 when none. <code>
+             *          payableMinor = itemTotalMinor + shippingMinor - discountMinor - carrotsRedeemedMinor</code>
+             */
+            discountMinor?: number;
             /** Format: uuid */
             id?: string;
             /**
@@ -10163,6 +10273,35 @@ export interface components {
          */
         PageResponseReferralResponse: {
             content?: components["schemas"]["ReferralResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        /**
+         * @description The paging envelope every paginated response uses.
+         *
+         *      <p>Lives in <code>platform</code> rather than in one domain's DTO folder. It carries no domain meaning
+         *      and every module needs it, so putting it in <code>team/dto/admin</code> — where it started, when team
+         *      was the only module — would make <code>catalog</code> import <code>team</code> to return a page of brands.
+         *      Domain packages depend on <code>platform</code> and never on each other; a shared envelope has to sit
+         *      where both can reach it.
+         *
+         *      <p>It is not an exception to "never share DTOs across surfaces". That rule is about
+         *      <i>representations</i> — the fields of a brand, of a member, of an order — where a shared type
+         *      leaks an admin-only field into an app-facing response. This type has no fields of its own; the
+         *      content it wraps is a per-surface DTO and stays one.
+         *
+         *      <p>Deliberately not Spring Data's <code>Page</code>, whose JSON form is unstable across versions and
+         *      exposes internals — <code>pageable</code>, <code>sort</code>, <code>numberOfElements</code> — that no client
+         *      should be reading.
+         */
+        PageResponseRewardHistoryEntryResponse: {
+            content?: components["schemas"]["RewardHistoryEntryResponse"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -11656,6 +11795,58 @@ export interface components {
             used?: number;
         };
         /**
+         * @description One entry of a reward's history (2.16): an audit entry of the reward, of a member reward of it,
+         *      or of a tier-grant batch of it.
+         */
+        RewardHistoryEntryResponse: {
+            action?: string;
+            actorEmail?: string;
+            /** Format: uuid */
+            actorId?: string;
+            /** @description <code>TEAM_MEMBER</code>, or <code>SYSTEM</code> for what no person did (a batch's end) */
+            actorType?: string;
+            after?: {
+                [key: string]: unknown;
+            };
+            before?: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            entityId?: string;
+            /** @description <code>reward</code>, <code>member_reward</code> or <code>reward_grant_batch</code> */
+            entityType?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        /**
+         * @description What a reward's product is (2.16) — served, since it may be outside the catalogue a member or
+         *      the storefront can look up.
+         */
+        RewardProductResponse: {
+            /**
+             * @description the product has been archived since — the reward can still be held, but a new
+             *          reward cannot give it
+             */
+            archived?: boolean;
+            /**
+             * Format: int64
+             * @description the variant's MRP in paise, shown on the invoice beside a ₹0 or ₹1 price
+             */
+            mrpMinor?: number;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string;
+            skuCode?: string;
+            /** @description the variant's primary image's thumb rendition object key; null without one */
+            thumbKey?: string;
+            /** Format: uuid */
+            variantId?: string;
+            /** @description the variant's name, else its options joined; null for a simple product */
+            variantLabel?: string;
+        };
+        /**
          * @description A reward's whole definition — on create, and on every edit.
          *
          *      <p>Exactly the fields of <code>kind</code> are sent; a field of another kind is refused, not
@@ -11684,6 +11875,12 @@ export interface components {
              */
             claimWithinDays?: number;
             description: string;
+            /**
+             * Format: int64
+             * @description DISCOUNT, optional: the most it takes off one order, in paise ("20%
+             *          off, up to ₹200" is 20 and 20000); frozen once active (2.16, D15.15)
+             */
+            discountLimitMinor?: number;
             /**
              * Format: int32
              * @description DISCOUNT: a whole percent, 1 to 100
@@ -11770,6 +11967,12 @@ export interface components {
              */
             currency?: string;
             description?: string;
+            /**
+             * Format: int64
+             * @description DISCOUNT: the most it takes off one order, in paise; null for no
+             *          limit
+             */
+            discountLimitMinor?: number;
             /** Format: int32 */
             discountPercent?: number;
             /** @enum {string} */
@@ -11793,8 +11996,15 @@ export interface components {
             offeredUntil?: string;
             /** Format: int32 */
             perMemberLimit?: number;
+            /** @description the picture as the media library serves it (URLs and renditions); null when none */
+            picture?: components["schemas"]["MediaRefResponse"];
             /** Format: uuid */
             pictureMediaId?: string;
+            /**
+             * @description PRODUCT: what the variant is — it may be outside every member's catalogue, so it
+             *          is served here rather than looked up; null for any other kind
+             */
+            product?: components["schemas"]["RewardProductResponse"];
             /** Format: int32 */
             productQuantity?: number;
             /** Format: int64 */
@@ -11940,6 +12150,19 @@ export interface components {
             valueBoolean?: boolean;
             valueNumber?: number;
             valueText?: string;
+        };
+        /** @description Setting a member's tier by hand. */
+        SetTierRequest: {
+            /** @description why, in a sentence: kept in the tier history and the audit log */
+            reason: string;
+            /** @description a tier code of the ladder in effect */
+            tierCode: string;
+            /**
+             * Format: int64
+             * @description the <code>version</code> of the member's tier as you read it (<code>GET
+             *          /users/{userId</code>/tier}). A mismatch is refused with 409 <code>VERSION_CONFLICT</code>
+             */
+            version: number;
         };
         /** @description The pickup warehouse the settings name, as a courier booking needs it (2.11). */
         SettingsWarehouseResponse: {
@@ -12592,6 +12815,8 @@ export interface components {
              * @description the team member whose action caused it; null when the system did
              */
             actorId?: string;
+            /** @description the name of the team member in <code>actorId</code>; null when the system did */
+            actorName?: string;
             /**
              * Format: date-time
              * @description when it took effect — a cycle-end transition carries the cycle end it evaluated
@@ -12611,13 +12836,15 @@ export interface components {
             fromCode?: string;
             /** Format: uuid */
             id?: string;
+            /** @description the admin's reason, on <code>ADMIN_SET</code>; null otherwise (2.16) */
+            note?: string;
             /**
              * Format: int64
              * @description points the member had earned in the cycle at <code>at</code>
              */
             pointsInCycle?: number;
             /** @enum {string} */
-            reason?: "PROVISIONED" | "PROMOTED" | "MAINTAINED" | "DROPPED" | "LEGACY_START" | "VERSION_REEVALUATED";
+            reason?: "PROVISIONED" | "PROMOTED" | "MAINTAINED" | "DROPPED" | "LEGACY_START" | "VERSION_REEVALUATED" | "ADMIN_SET";
             /**
              * Format: date-time
              * @description when it was written
@@ -13025,6 +13252,8 @@ export interface components {
             /** Format: int32 */
             claimWithinDays?: number;
             description: string;
+            /** Format: int64 */
+            discountLimitMinor?: number;
             /** Format: int32 */
             discountPercent?: number;
             /** @enum {string} */
@@ -13423,6 +13652,12 @@ export interface components {
             tierSince?: string;
             /** Format: uuid */
             userId?: string;
+            /**
+             * Format: int64
+             * @description the member's tier state version, which setting the tier must name (2.16); 0 when
+             *          not provisioned
+             */
+            version?: number;
         };
         /** @description A variant's own spec line (null: the product's applies) and tags. */
         VariantMerchandisingResponse: {
@@ -15470,10 +15705,10 @@ export interface operations {
                  *     - `orders.order.refund_retried` — Historical (retired in 0.14): an admin restarted the automatic refund attempts. The press is now orders.order.refund_initiated.
                  *     - `orders.order.refunded` — Historical (retired in 0.14): a refund settled at the gateway. Now orders.order.refund_processed.
                  */
-                action?: "app_settings.record.updated" | "catalog.attribute.created" | "catalog.attribute.deactivated" | "catalog.attribute.reactivated" | "catalog.attribute.reordered" | "catalog.attribute.updated" | "catalog.attribute_group.created" | "catalog.attribute_group.deactivated" | "catalog.attribute_group.reactivated" | "catalog.attribute_group.reordered" | "catalog.attribute_group.updated" | "catalog.attribute_value.created" | "catalog.attribute_value.deactivated" | "catalog.attribute_value.reactivated" | "catalog.attribute_value.reordered" | "catalog.attribute_value.updated" | "catalog.brand.activated" | "catalog.brand.archived" | "catalog.brand.created" | "catalog.brand.published" | "catalog.brand.reordered" | "catalog.brand.restored" | "catalog.brand.unpublished" | "catalog.brand.updated" | "catalog.category.activated" | "catalog.category.archived" | "catalog.category.created" | "catalog.category.moved" | "catalog.category.published" | "catalog.category.reordered" | "catalog.category.restored" | "catalog.category.unpublished" | "catalog.category.updated" | "catalog.media.confirmed" | "catalog.media.created" | "catalog.media.deleted" | "catalog.media.failed" | "catalog.product.approved" | "catalog.product.archived" | "catalog.product.categories_changed" | "catalog.product.content_changed" | "catalog.product.created" | "catalog.product.customer_allowed" | "catalog.product.customer_disallowed" | "catalog.product.image_added" | "catalog.product.image_removed" | "catalog.product.image_updated" | "catalog.product.images_reordered" | "catalog.product.merchandising_changed" | "catalog.product.option_added" | "catalog.product.option_removed" | "catalog.product.options_reordered" | "catalog.product.published" | "catalog.product.rejected" | "catalog.product.restored" | "catalog.product.spec_cleared" | "catalog.product.spec_set" | "catalog.product.submitted" | "catalog.product.unpublished" | "catalog.product.updated" | "catalog.product.visibility_changed" | "catalog.tag.created" | "catalog.tag.deleted" | "catalog.tag.updated" | "catalog.variant.created" | "catalog.variant.default_changed" | "catalog.variant.discontinued" | "catalog.variant.image_added" | "catalog.variant.image_removed" | "catalog.variant.image_updated" | "catalog.variant.images_reordered" | "catalog.variant.merchandising_changed" | "catalog.variant.reinstated" | "catalog.variant.reordered" | "catalog.variant.spec_cleared" | "catalog.variant.spec_set" | "catalog.variant.updated" | "catalog.variant.visibility_changed" | "earn.rules_version.created" | "earn.rules_version.published" | "earn.rules_version.updated" | "earn.rules_version.withdrawn" | "identity.user.claimed" | "identity.user.created" | "identity.user.profile_applied" | "identity.user.reinstated" | "identity.user.role_granted" | "identity.user.role_revoked" | "identity.user.suspended" | "identity.user.updated" | "inventory.availability.reconciled" | "inventory.batch.created" | "inventory.movement.recorded" | "inventory.projection.rebuilt" | "inventory.stock.transferred" | "inventory.warehouse.created" | "inventory.warehouse.deactivated" | "inventory.warehouse.reactivated" | "inventory.warehouse.updated" | "invite.claim.processed" | "invite.claim.rejected" | "invite.intake.processed" | "invite.intake.rejected" | "invite.invite.added" | "invite.invite.expired" | "invite.invite.invalidated" | "invite.invite.issued" | "invite.invite.visited" | "invite.referral.attributed" | "invite.referral.blocked" | "membership.cycle_run.completed" | "membership.version.created" | "membership.version.published" | "membership.version.updated" | "membership.version.withdrawn" | "orders.intake.price_honoured" | "orders.order.cancelled" | "orders.order.capture_refused" | "orders.order.capture_repaired" | "orders.order.confirmation_failed" | "orders.order.confirmed" | "orders.order.delivered" | "orders.order.excess_payment" | "orders.order.expired" | "orders.order.late_capture" | "orders.order.link_payment_failed" | "orders.order.marked_paid" | "orders.order.note_added" | "orders.order.out_for_delivery" | "orders.order.packed" | "orders.order.payment_failed" | "orders.order.payment_link_cancel_failed" | "orders.order.payment_link_cancelled" | "orders.order.payment_link_ended" | "orders.order.payment_link_failed" | "orders.order.payment_link_issued" | "orders.order.payment_voided" | "orders.order.placed" | "orders.order.placed_by_admin" | "orders.order.price_honoured" | "orders.order.refund_failed" | "orders.order.refund_initiated" | "orders.order.refund_processed" | "orders.order.refund_requested" | "orders.order.refunded_manually" | "orders.order.shipped" | "orders.order.stock_held_again" | "orders.order.unpacked" | "orders.settings.published" | "pricing.bits_option.cleared" | "pricing.bits_option.set" | "pricing.price.cleared" | "pricing.price.set" | "pricing.version.created" | "pricing.version.published" | "pricing.version.updated" | "pricing.version.withdrawn" | "procurement.goods_receipt.posted" | "procurement.purchase_order.approved" | "procurement.purchase_order.cancelled" | "procurement.purchase_order.created" | "procurement.purchase_order.updated" | "procurement.supplier.created" | "procurement.supplier.deactivated" | "procurement.supplier.reactivated" | "procurement.supplier.updated" | "rewards.grant_batch.finished" | "rewards.grant_batch.started" | "rewards.member_reward.granted" | "rewards.member_reward.revoked" | "rewards.reward.activated" | "rewards.reward.created" | "rewards.reward.duplicated" | "rewards.reward.ended" | "rewards.reward.updated" | "shipping.settings.published" | "shipping.shipment.booked" | "shipping.shipment.booking_failed" | "shipping.shipment.cancelled" | "shipping.shipment.label_printed" | "shipping.shipment.status_changed" | "team.member.created" | "team.member.first_admin_reset" | "team.member.forced_logout" | "team.member.invite.accepted" | "team.member.invite.resent" | "team.member.password.changed" | "team.member.password_reset.completed" | "team.member.password_reset.requested" | "team.member.password_reset.triggered" | "team.member.profile.updated" | "team.member.roles.assigned" | "team.member.secured" | "team.member.status.changed" | "team.member.updated" | "team.restored_copy.secured" | "team.role.created" | "team.role.deleted" | "team.role.updated" | "orders.order.refund_needs_attention" | "orders.order.refund_retried" | "orders.order.refunded";
+                action?: "app_settings.record.updated" | "catalog.attribute.created" | "catalog.attribute.deactivated" | "catalog.attribute.reactivated" | "catalog.attribute.reordered" | "catalog.attribute.updated" | "catalog.attribute_group.created" | "catalog.attribute_group.deactivated" | "catalog.attribute_group.reactivated" | "catalog.attribute_group.reordered" | "catalog.attribute_group.updated" | "catalog.attribute_value.created" | "catalog.attribute_value.deactivated" | "catalog.attribute_value.reactivated" | "catalog.attribute_value.reordered" | "catalog.attribute_value.updated" | "catalog.brand.activated" | "catalog.brand.archived" | "catalog.brand.created" | "catalog.brand.published" | "catalog.brand.reordered" | "catalog.brand.restored" | "catalog.brand.unpublished" | "catalog.brand.updated" | "catalog.category.activated" | "catalog.category.archived" | "catalog.category.created" | "catalog.category.moved" | "catalog.category.published" | "catalog.category.reordered" | "catalog.category.restored" | "catalog.category.unpublished" | "catalog.category.updated" | "catalog.media.confirmed" | "catalog.media.created" | "catalog.media.deleted" | "catalog.media.failed" | "catalog.product.approved" | "catalog.product.archived" | "catalog.product.categories_changed" | "catalog.product.content_changed" | "catalog.product.created" | "catalog.product.customer_allowed" | "catalog.product.customer_disallowed" | "catalog.product.image_added" | "catalog.product.image_removed" | "catalog.product.image_updated" | "catalog.product.images_reordered" | "catalog.product.merchandising_changed" | "catalog.product.option_added" | "catalog.product.option_removed" | "catalog.product.options_reordered" | "catalog.product.published" | "catalog.product.rejected" | "catalog.product.restored" | "catalog.product.spec_cleared" | "catalog.product.spec_set" | "catalog.product.submitted" | "catalog.product.unpublished" | "catalog.product.updated" | "catalog.product.visibility_changed" | "catalog.tag.created" | "catalog.tag.deleted" | "catalog.tag.updated" | "catalog.variant.created" | "catalog.variant.default_changed" | "catalog.variant.discontinued" | "catalog.variant.image_added" | "catalog.variant.image_removed" | "catalog.variant.image_updated" | "catalog.variant.images_reordered" | "catalog.variant.merchandising_changed" | "catalog.variant.reinstated" | "catalog.variant.reordered" | "catalog.variant.spec_cleared" | "catalog.variant.spec_set" | "catalog.variant.updated" | "catalog.variant.visibility_changed" | "earn.rules_version.created" | "earn.rules_version.published" | "earn.rules_version.updated" | "earn.rules_version.withdrawn" | "identity.user.claimed" | "identity.user.created" | "identity.user.profile_applied" | "identity.user.reinstated" | "identity.user.role_granted" | "identity.user.role_revoked" | "identity.user.suspended" | "identity.user.updated" | "inventory.availability.reconciled" | "inventory.batch.created" | "inventory.movement.recorded" | "inventory.projection.rebuilt" | "inventory.stock.transferred" | "inventory.warehouse.created" | "inventory.warehouse.deactivated" | "inventory.warehouse.reactivated" | "inventory.warehouse.updated" | "invite.claim.processed" | "invite.claim.rejected" | "invite.intake.processed" | "invite.intake.rejected" | "invite.invite.added" | "invite.invite.expired" | "invite.invite.invalidated" | "invite.invite.issued" | "invite.invite.visited" | "invite.referral.attributed" | "invite.referral.blocked" | "membership.cycle_run.completed" | "membership.member_tier.set" | "membership.version.created" | "membership.version.published" | "membership.version.updated" | "membership.version.withdrawn" | "orders.intake.price_honoured" | "orders.order.cancelled" | "orders.order.capture_refused" | "orders.order.capture_repaired" | "orders.order.confirmation_failed" | "orders.order.confirmed" | "orders.order.delivered" | "orders.order.excess_payment" | "orders.order.expired" | "orders.order.late_capture" | "orders.order.link_payment_failed" | "orders.order.marked_paid" | "orders.order.note_added" | "orders.order.out_for_delivery" | "orders.order.packed" | "orders.order.payment_failed" | "orders.order.payment_link_cancel_failed" | "orders.order.payment_link_cancelled" | "orders.order.payment_link_ended" | "orders.order.payment_link_failed" | "orders.order.payment_link_issued" | "orders.order.payment_voided" | "orders.order.placed" | "orders.order.placed_by_admin" | "orders.order.price_honoured" | "orders.order.refund_failed" | "orders.order.refund_initiated" | "orders.order.refund_processed" | "orders.order.refund_requested" | "orders.order.refunded_manually" | "orders.order.shipped" | "orders.order.stock_held_again" | "orders.order.unpacked" | "orders.settings.published" | "pricing.bits_option.cleared" | "pricing.bits_option.set" | "pricing.price.cleared" | "pricing.price.set" | "pricing.version.created" | "pricing.version.published" | "pricing.version.updated" | "pricing.version.withdrawn" | "procurement.goods_receipt.posted" | "procurement.purchase_order.approved" | "procurement.purchase_order.cancelled" | "procurement.purchase_order.created" | "procurement.purchase_order.updated" | "procurement.supplier.created" | "procurement.supplier.deactivated" | "procurement.supplier.reactivated" | "procurement.supplier.updated" | "rewards.grant_batch.finished" | "rewards.grant_batch.started" | "rewards.member_reward.granted" | "rewards.member_reward.revoked" | "rewards.reward.activated" | "rewards.reward.created" | "rewards.reward.duplicated" | "rewards.reward.ended" | "rewards.reward.updated" | "shipping.settings.published" | "shipping.shipment.booked" | "shipping.shipment.booking_failed" | "shipping.shipment.cancelled" | "shipping.shipment.label_printed" | "shipping.shipment.status_changed" | "team.member.created" | "team.member.first_admin_reset" | "team.member.forced_logout" | "team.member.invite.accepted" | "team.member.invite.resent" | "team.member.password.changed" | "team.member.password_reset.completed" | "team.member.password_reset.requested" | "team.member.password_reset.triggered" | "team.member.profile.updated" | "team.member.roles.assigned" | "team.member.secured" | "team.member.status.changed" | "team.member.updated" | "team.restored_copy.secured" | "team.role.created" | "team.role.deleted" | "team.role.updated" | "orders.order.refund_needs_attention" | "orders.order.refund_retried" | "orders.order.refunded";
                 actorId?: string;
                 entityId?: string;
-                entityType?: "app_settings" | "attribute" | "attribute_group" | "attribute_value" | "batch" | "brand" | "category" | "claim_intake" | "earn_rules_version" | "goods_receipt" | "invite" | "invite_intake" | "media" | "member_reward" | "membership_cycle_run" | "membership_version" | "order" | "order_intake" | "order_settings_version" | "pricing_version" | "product" | "purchase_order" | "referral" | "reward" | "reward_grant_batch" | "role" | "shipment" | "shipping_settings_version" | "stock_availability" | "stock_level" | "stock_movement" | "stock_transfer" | "supplier" | "tag" | "team_member" | "team_securing_run" | "user" | "variant" | "warehouse";
+                entityType?: "app_settings" | "attribute" | "attribute_group" | "attribute_value" | "batch" | "brand" | "category" | "claim_intake" | "earn_rules_version" | "goods_receipt" | "invite" | "invite_intake" | "media" | "member_reward" | "member_tier" | "membership_cycle_run" | "membership_version" | "order" | "order_intake" | "order_settings_version" | "pricing_version" | "product" | "purchase_order" | "referral" | "reward" | "reward_grant_batch" | "role" | "shipment" | "shipping_settings_version" | "stock_availability" | "stock_level" | "stock_movement" | "stock_transfer" | "supplier" | "tag" | "team_member" | "team_securing_run" | "user" | "variant" | "warehouse";
                 from?: string;
                 pageable: components["schemas"]["Pageable"];
                 to?: string;
@@ -20154,6 +20389,104 @@ export interface operations {
             };
             /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    membershipSetUserTier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTierRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserTierResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VERSION_CONFLICT` or `CONFLICT` — The `version` sent with an update is not the version stored — the record was changed by someone else since it was read. Nothing was written. Re-read the record, show the operator what changed, and submit again with the new `version`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31293,6 +31626,75 @@ export interface operations {
             };
             /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rewardRewardHistory: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseRewardHistoryEntryResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

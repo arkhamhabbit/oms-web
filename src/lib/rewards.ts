@@ -32,8 +32,9 @@ export const MEMBER_REWARD_STATUS_LABEL = {
   REVOKED: 'Revoked',
 } as const
 
-export const NOT_YET_NOTICE =
-  'Can be saved as a draft. It cannot be switched on until rewards can be used in an order.'
+export const STOCK_NOTICE =
+  'This takes real stock. Make sure the product has stock, or members will be told it is out of stock when they add it to an order.'
+export const SAMPLE_NOTE = 'This can be a product that is not on sale, such as a sample.'
 export const FROZEN_NOTICE =
   'This reward is on. What it gives, its cost, who gets it and its validity can no longer be changed — members may already hold it. To change them, duplicate it.'
 export const ENDED_NOTICE =
@@ -42,7 +43,7 @@ export const END_SENTENCE =
   'No one new will get this reward. Members who already hold it keep it. This cannot be undone.'
 export const REVOKE_SENTENCE = 'Bits the member spent to claim it are not returned.'
 
-/** Product and discount rewards need order support (OMS 2.16) before they can be switched on. */
+/** Product and discount rewards are used in an order, so they have a use-by window after claiming. */
 export const needsOrderSupport = (kind: RewardKind | undefined) =>
   kind === 'PRODUCT' || kind === 'DISCOUNT'
 
@@ -65,7 +66,19 @@ type Terms = Pick<
   | 'productQuantity'
   | 'productUnitPriceMinor'
   | 'discountPercent'
+  | 'discountLimitMinor'
 >
+
+type RewardProduct = NonNullable<Reward['product']>
+
+/** "Oats Bar (Chocolate)", with "— archived" when the product has been archived since. */
+export function productText(product: RewardProduct | undefined): string | undefined {
+  if (!product?.productName) {
+    return undefined
+  }
+  const variant = product.variantLabel ? ` (${product.variantLabel})` : ''
+  return `${product.productName}${variant}${product.archived ? ' — archived' : ''}`
+}
 
 /** "250 Bits", "₹20 Carrots", "Free: {product} × 1", "₹1 deal: {product}", "20% off one order". */
 export function givesText(terms: Terms, product = 'a product'): string {
@@ -83,7 +96,9 @@ export function givesText(terms: Terms, product = 'a product'): string {
       return `${rupees(terms.productUnitPriceMinor)} deal: ${product}${many}`
     }
     case 'DISCOUNT':
-      return `${terms.discountPercent ?? '…'}% off one order`
+      return `${terms.discountPercent ?? '…'}% off one order${
+        terms.discountLimitMinor ? `, up to ${rupees(terms.discountLimitMinor)}` : ''
+      }`
     default:
       return ''
   }
@@ -111,7 +126,11 @@ export function whoText(
 /** A piece of the summary sentence; `strong` pieces are the ones the admin chose. */
 export type Piece = string | { strong: string }
 
-export function summaryPieces(reward: Reward, tierName: TierName, product?: string): Piece[] {
+export function summaryPieces(
+  reward: Reward,
+  tierName: TierName,
+  product = productText(reward.product)
+): Piece[] {
   const gives = { strong: givesText(reward, product) }
   const cost = reward.claimCostBits ? `for ${count(reward.claimCostBits)} Bits` : 'free to claim'
   const tiers = { strong: (reward.tierCodes ?? []).map(tierName).join(', ') || '…' }
@@ -171,6 +190,7 @@ export interface RewardForm {
   quantity: string
   productPriceMinor: 0 | 100
   percent: string
+  limitMinor: number | null
   paid: boolean
   cost: string
   distribution: RewardDistribution
@@ -210,6 +230,7 @@ export function formOf(reward: Reward | undefined): RewardForm {
     quantity: text(reward?.productQuantity) || '1',
     productPriceMinor: reward?.productUnitPriceMinor ? 100 : 0,
     percent: text(reward?.discountPercent),
+    limitMinor: reward?.discountLimitMinor ?? null,
     paid: !!reward?.claimCostBits,
     cost: reward?.claimCostBits ? String(reward.claimCostBits) : '',
     distribution: reward?.distribution ?? 'TIER_REACHED',
@@ -247,7 +268,10 @@ export function requestOf(
       productQuantity: whole(form.quantity),
       productUnitPriceMinor: form.productPriceMinor,
     }),
-    ...(kind === 'DISCOUNT' && { discountPercent: whole(form.percent) }),
+    ...(kind === 'DISCOUNT' && {
+      discountPercent: whole(form.percent),
+      discountLimitMinor: form.limitMinor || undefined,
+    }),
     claimCostBits: form.paid ? (whole(form.cost) ?? 0) : 0,
     distribution,
     ...(distribution !== 'GRANT_ONLY' && { tierCodes: form.tierCodes }),
