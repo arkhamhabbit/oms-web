@@ -11,7 +11,11 @@ import { BackLink, DetailError } from '@/components/common/PageParts'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
 import { GrantTab } from '@/components/rewards/GrantTab'
 import { HoldersTab } from '@/components/rewards/HoldersTab'
-import { RewardSentence, RewardStatusBadge } from '@/components/rewards/RewardText'
+import {
+  RewardProductLine,
+  RewardSentence,
+  RewardStatusBadge,
+} from '@/components/rewards/RewardText'
 import { useBreadcrumb } from '@/layouts/breadcrumb-context'
 import { usePermissions } from '@/auth/usePermissions'
 import {
@@ -20,12 +24,9 @@ import {
   useRewardQuery,
   type Reward,
 } from '@/api/rewards'
-import { END_SENTENCE, needsOrderSupport } from '@/lib/rewards'
+import { END_SENTENCE, STOCK_NOTICE } from '@/lib/rewards'
 
 type Tab = 'holders' | 'grant' | 'history'
-
-const NOT_YET_REASON =
-  'It cannot be switched on yet: product and discount rewards need order support.'
 
 function Tiles({ reward }: { reward: Reward }) {
   const c = reward.counts ?? {}
@@ -85,7 +86,6 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
   const [tab, setTab] = React.useState<Tab>('holders')
   const [confirm, setConfirm] = React.useState<'activate' | 'end' | undefined>()
   const [notice, setNotice] = React.useState<Notice | undefined>()
-  const blocked = needsOrderSupport(reward.kind)
 
   function fail(error: unknown) {
     setNotice(noticeFromError(error, 'This reward'))
@@ -117,7 +117,7 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
   const tabs: { key: Tab; label: string; show: boolean }[] = [
     { key: 'holders', label: 'Holders', show: true },
     { key: 'grant', label: 'Grant', show: has('rewards.grant') },
-    { key: 'history', label: 'History', show: has('audit.read') },
+    { key: 'history', label: 'History', show: has('rewards.read') },
   ]
 
   return (
@@ -139,9 +139,7 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
             </>
           )}
           {has('rewards.publish') && reward.status === 'DRAFT' && (
-            <Button disabled={blocked} onClick={() => setConfirm('activate')}>
-              Switch on
-            </Button>
+            <Button onClick={() => setConfirm('activate')}>Switch on</Button>
           )}
           {has('rewards.publish') && reward.status === 'ACTIVE' && (
             <Button variant="destructive" onClick={() => setConfirm('end')}>
@@ -156,8 +154,13 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
       {reward.description && (
         <p className="-mt-2 text-sm text-muted-foreground">{reward.description}</p>
       )}
-      {blocked && reward.status === 'DRAFT' && (
-        <p className="text-sm text-muted-foreground">{NOT_YET_REASON}</p>
+      {reward.kind === 'PRODUCT' && (
+        <>
+          <RewardProductLine product={reward.product} />
+          {reward.status !== 'ENDED' && (
+            <p className="text-sm text-muted-foreground">{STOCK_NOTICE}</p>
+          )}
+        </>
       )}
       {(reward.notes?.length ?? 0) > 0 && (
         <div className="flex gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
@@ -192,9 +195,10 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
       </div>
       {tab === 'holders' && <HoldersTab rewardId={reward.id!} />}
       {tab === 'grant' && has('rewards.grant') && <GrantTab reward={reward} />}
-      {tab === 'history' && has('audit.read') && (
+      {tab === 'history' && has('rewards.read') && (
         <AuditList
-          filters={{ entityType: 'reward', entityId: reward.id }}
+          filters={{}}
+          rewardHistoryOf={reward.id}
           emptyMessage="No changes recorded for this reward."
         />
       )}

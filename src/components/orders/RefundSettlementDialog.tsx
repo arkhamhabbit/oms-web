@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { useRefundSettlementMutation, type OrderDetail } from '@/api/orders'
 import { isApiError, isVersionConflict } from '@/lib/api-error'
 import { REFUND_LABELS } from '@/lib/field-labels'
-import { rupees } from '@/lib/orders'
+import { discountPaidSentence, rupees } from '@/lib/orders'
 import { fieldMessage, toRefusal, type Refusal } from '@/lib/refusal'
 
 export type RefundSettlementKind = 'gateway' | 'mark-refunded'
@@ -126,9 +126,10 @@ function Body({
             </strong>{' '}
             for {order.number} to the shopper&rsquo;s original payment method through Razorpay.
           </p>
+          {discountPaidSentence(order) && <p>{discountPaidSentence(order)}</p>}
           <p>
-            It calls the gateway <strong className="text-foreground">once</strong> and never
-            retries by itself. If Razorpay does not answer, use Refresh.
+            It calls the gateway <strong className="text-foreground">once</strong> and never retries
+            by itself. If Razorpay does not answer, use Refresh.
           </p>
         </>
       )}

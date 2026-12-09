@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useOrderActionMutation, type FulfilAction, type OrderDetail } from '@/api/orders'
 import { isApiError, isVersionConflict } from '@/lib/api-error'
+import { discountPaidSentence } from '@/lib/orders'
 import { noticeFromError } from '@/components/common/NoticeBanner'
 
 const COPY: Record<
@@ -137,6 +138,7 @@ function ActionBody({
       onConfirm={confirm}
     >
       <p>{copy.body(order)}</p>
+      {action === 'refund' && discountPaidSentence(order) && <p>{discountPaidSentence(order)}</p>}
       {action === 'ship' && (
         <div className="grid gap-3 text-foreground">
           <div className="grid gap-1.5">

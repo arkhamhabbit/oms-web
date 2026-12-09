@@ -1,6 +1,5 @@
 import * as React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -11,13 +10,12 @@ import { LabelledInput } from '@/components/form/LabelledInput'
 import { MoneyInput } from '@/components/form/MoneyInput'
 import { BackLink, DetailError } from '@/components/common/PageParts'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
-import { MediaPicker, type PickedMedia } from '@/components/media/MediaPicker'
+import { MediaPicker, pickedFromRef, type PickedMedia } from '@/components/media/MediaPicker'
 import { VariantPicker } from '@/components/pricing/VariantPicker'
-import { RewardSentence } from '@/components/rewards/RewardText'
-import { useProductLabel, useRewardTiers } from '@/components/rewards/reward-lookups'
+import { RewardProductLine, RewardSentence } from '@/components/rewards/RewardText'
+import { useRewardTiers } from '@/components/rewards/reward-lookups'
 import { useBreadcrumb } from '@/layouts/breadcrumb-context'
-import { api, unwrap } from '@/api/client'
-import type { Media } from '@/api/media'
+import type { Variant } from '@/api/products'
 import {
   useRewardQuery,
   useSaveRewardMutation,
@@ -31,9 +29,11 @@ import {
   formOf,
   FROZEN_NOTICE,
   needsOrderSupport,
-  NOT_YET_NOTICE,
+  productText,
   requestOf,
   REWARD_KIND_LABEL,
+  SAMPLE_NOTE,
+  STOCK_NOTICE,
   type RewardForm,
 } from '@/lib/rewards'
 import { isApiError } from '@/lib/api-error'
@@ -72,6 +72,7 @@ const FIELDS = [
   'productQuantity',
   'productUnitPriceMinor',
   'discountPercent',
+  'discountLimitMinor',
   'claimCostBits',
   'tierCodes',
   'perMemberLimit',
@@ -151,15 +152,6 @@ function Section({
 function RewardFormPage() {
   const { id } = useParams()
   const query = useRewardQuery(id)
-  const pictureId = query.data?.pictureMediaId
-  const media = useQuery({
-    queryKey: ['media', 'detail', pictureId],
-    enabled: !!id && !!pictureId,
-    retry: false,
-    queryFn: () =>
-      unwrap<Media>(api.GET('/api/admin/media/{id}', { params: { path: { id: pictureId! } } })),
-  })
-
   useBreadcrumb([
     { label: 'Rewards', to: '/rewards' },
     { label: id ? (query.data?.name ?? 'Reward') : 'New reward' },
@@ -182,21 +174,12 @@ function RewardFormPage() {
     <Form
       key={`${id ?? 'new'}-${query.data?.version ?? 0}`}
       reward={id ? query.data : undefined}
-      pictureMedia={media.data}
       onReload={() => void query.refetch()}
     />
   )
 }
 
-function Form({
-  reward,
-  pictureMedia,
-  onReload,
-}: {
-  reward?: Reward
-  pictureMedia?: Media
-  onReload: () => void
-}) {
+function Form({ reward, onReload }: { reward?: Reward; onReload: () => void }) {
   const navigate = useNavigate()
   const save = useSaveRewardMutation(reward)
   const { tiers, canRead } = useRewardTiers()
@@ -210,16 +193,15 @@ function Form({
   const ended = reward?.status === 'ENDED'
   const capCannotBeAdded = reward?.status === 'ACTIVE' && !reward.totalCap
   const picture: PickedMedia | null =
-    picked !== undefined
-      ? picked
-      : reward?.pictureMediaId
-        ? {
-            id: reward.pictureMediaId,
-            preview: pictureMedia ?? {},
-            filename: pictureMedia?.filename,
-          }
-        : null
-  const product = useProductLabel(form.variantId || undefined)
+    picked !== undefined ? picked : pickedFromRef(reward?.picture, reward?.pictureMediaId)
+  /** The product just chosen in this form; until then the saved reward's own. */
+  const [chosen, setChosen] = React.useState<Variant | undefined>()
+  const shown =
+    chosen && chosen.id === form.variantId
+      ? `${chosen.name ?? chosen.skuCode ?? 'Chosen product'}`
+      : reward && reward.variantId === form.variantId
+        ? productText(reward.product)
+        : undefined
   const request = requestOf(form, picture?.id, reward)
 
   function set<K extends keyof RewardForm>(key: K, value: RewardForm[K]) {
@@ -323,11 +305,6 @@ function Form({
             />
           ))}
         </div>
-        {needsOrderSupport(form.kind) && !frozen && (
-          <p className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
-            {NOT_YET_NOTICE}
-          </p>
-        )}
         {form.kind === 'BITS' && number('bits', 'bitsAmount', 'Bits given')}
         {form.kind === 'CARROTS' && (
           <div className="grid max-w-xs gap-1.5">
@@ -346,7 +323,13 @@ function Form({
               <span className="text-sm font-medium">Product</span>
               {form.variantId ? (
                 <div className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{product ?? 'Chosen product'}</span>
+                  <div className="min-w-0 flex-1">
+                    {reward?.product && reward.variantId === form.variantId ? (
+                      <RewardProductLine product={reward.product} />
+                    ) : (
+                      <span className="truncate">{shown ?? 'Chosen product'}</span>
+                    )}
+                  </div>
                   <Button
                     type="button"
                     size="sm"
@@ -357,13 +340,22 @@ function Form({
                   </Button>
                 </div>
               ) : (
-                <VariantPicker
-                  actionLabel="Choose"
-                  ariaLabel="Find a product or SKU"
-                  onPick={(variantId) => set('variantId', variantId)}
-                />
+                <>
+                  <VariantPicker
+                    actionLabel="Choose"
+                    ariaLabel="Find a product or SKU"
+                    onPick={(variantId, variant) => {
+                      set('variantId', variantId)
+                      setChosen(variant)
+                    }}
+                  />
+                  <p className="text-sm text-muted-foreground">{SAMPLE_NOTE}</p>
+                </>
               )}
               <FieldError message={errors.variantId} />
+              <p role="note" className="text-sm text-muted-foreground">
+                {STOCK_NOTICE}
+              </p>
             </div>
             {number('quantity', 'productQuantity', 'Quantity')}
             <div className="flex flex-col gap-1.5">
@@ -383,7 +375,23 @@ function Form({
             </div>
           </>
         )}
-        {form.kind === 'DISCOUNT' && number('percent', 'discountPercent', 'Percent off')}
+        {form.kind === 'DISCOUNT' && (
+          <>
+            {number('percent', 'discountPercent', 'Percent off')}
+            <div className="grid max-w-xs gap-1.5">
+              <Label htmlFor="reward-discountLimit">Up to (₹, optional)</Label>
+              <MoneyInput
+                id="reward-discountLimit"
+                valueMinor={form.limitMinor}
+                onValueMinorChange={(value) => set('limitMinor', value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                The most a member can take off one order. Leave blank for no limit.
+              </p>
+              <FieldError message={errors.discountLimitMinor} />
+            </div>
+          </>
+        )}
       </Section>
 
       <Section title="What does it cost to claim?" locked={frozen}>
@@ -553,7 +561,7 @@ function Form({
       </Section>
 
       <p data-testid="reward-summary" className="rounded-md border bg-muted p-3 text-sm">
-        <RewardSentence reward={request} />
+        <RewardSentence reward={request} product={shown} />
       </p>
       <div>
         <Button type="submit" disabled={save.isPending}>

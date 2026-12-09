@@ -118,7 +118,8 @@ export interface RefundGate {
   lostAnswerSentence: string | undefined
 }
 
-const IN_FLIGHT = 'A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands.'
+const IN_FLIGHT =
+  'A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands.'
 const NOT_CAPTURED = 'The payment was never captured, so there is nothing to refund.'
 const EXCESS_ONLY =
   'The refund owed is an excess payment: refund it from its row in the Payment panel.'
@@ -189,7 +190,10 @@ export function refundedMinor(order: OrderDetail): number {
 
 const CARRIER_TRACKING: { match: RegExp; url: (ref: string) => string }[] = [
   { match: /delhivery/i, url: (r) => `https://www.delhivery.com/track/package/${r}` },
-  { match: /blue\s*dart/i, url: (r) => `https://www.bluedart.com/tracking?trackfor=0&trackno=${r}` },
+  {
+    match: /blue\s*dart/i,
+    url: (r) => `https://www.bluedart.com/tracking?trackfor=0&trackno=${r}`,
+  },
 ]
 
 /** A tracking page for a carrier whose URL pattern is known; undefined otherwise (shown as plain text). */
@@ -349,4 +353,14 @@ export function markPaidProblems(input: {
     out.receivedAt = 'The payment cannot have been received in the future.'
   }
   return out
+}
+
+/** "The customer paid ₹X for items after a ₹Y discount." — only when the order had a discount. */
+export function discountPaidSentence(
+  order: Pick<OrderDetail, 'itemTotalMinor' | 'discountMinor'>
+): string | undefined {
+  if (!order.discountMinor) {
+    return undefined
+  }
+  return `The customer paid ${rupees((order.itemTotalMinor ?? 0) - order.discountMinor)} for items after a ${rupees(order.discountMinor)} discount.`
 }

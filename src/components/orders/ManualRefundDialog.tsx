@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { isApiError, isVersionConflict } from '@/lib/api-error'
 import { MANUAL_REFUND_LABELS } from '@/lib/field-labels'
 import { majorStringToMinor, minorToMajorString } from '@/lib/money'
-import { manualRefundLeftMinor, rupees } from '@/lib/orders'
+import { discountPaidSentence, manualRefundLeftMinor, rupees } from '@/lib/orders'
 import { fieldMessage, toRefusal, type Refusal } from '@/lib/refusal'
 
 /** What the dialog can say is wrong with the amount before asking: not a number, zero, or over what is left. */
@@ -84,7 +84,8 @@ function ManualRefundDialog({
   }
 
   const amountMessage = showAmount ?? fieldMessage(refusal, 'amountMinor')
-  const referenceMessage = (touched ? referenceProblem : undefined) ?? fieldMessage(refusal, 'reference')
+  const referenceMessage =
+    (touched ? referenceProblem : undefined) ?? fieldMessage(refusal, 'reference')
   return (
     <ConfirmDialog
       open
@@ -96,13 +97,14 @@ function ManualRefundDialog({
       onConfirm={confirm}
     >
       <p>
-        Record that {order.number} was paid back to the shopper outside Razorpay. OMS moves no money:
-        this only keeps the record. Up to{' '}
+        Record that {order.number} was paid back to the shopper outside Razorpay. OMS moves no
+        money: this only keeps the record. Up to{' '}
         <strong className="text-foreground" data-testid="refund-left">
           {rupees(left)}
         </strong>{' '}
         can be recorded.
       </p>
+      {discountPaidSentence(order) && <p>{discountPaidSentence(order)}</p>}
       <div className="grid gap-3 text-foreground">
         <div className="grid gap-1.5">
           <Label htmlFor="manual-refund-reference">Reference</Label>

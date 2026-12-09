@@ -24,10 +24,11 @@ export interface AuditListParams {
 }
 
 /** Read-only: there is deliberately no mutation in this module. */
-export function useAuditEntriesQuery(params: AuditListParams) {
+export function useAuditEntriesQuery(params: AuditListParams, enabled = true) {
   const { page, size, ...filters } = params
   return useQuery({
     queryKey: ['audit-entries', params],
+    enabled,
     queryFn: () =>
       unwrap(
         api.GET('/api/admin/audit-entries', {

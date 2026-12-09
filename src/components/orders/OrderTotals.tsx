@@ -38,6 +38,12 @@ function OrderTotals({ order }: { order: OrderDetail }) {
   return (
     <dl aria-label="Order totals" className="ml-auto flex w-full max-w-sm flex-col gap-1.5">
       <Row label="Items" value={rupees(order.itemTotalMinor)} />
+      {!!order.discountMinor && (
+        <Row
+          label={`Discount — ${order.discountRewardName ?? 'reward'}`}
+          value={`− ${rupees(order.discountMinor)}`}
+        />
+      )}
       <Row
         label="Shipping"
         value={

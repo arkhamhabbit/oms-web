@@ -12,6 +12,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { TierBadge } from '@/components/membership/TierBadge'
+import { ChangeTierDialog } from '@/components/membership/ChangeTierDialog'
+import { usePermissions } from '@/auth/usePermissions'
 import { isApiError } from '@/lib/api-error'
 import { useUserTierHistoryQuery, useUserTierQuery, type TierTransition } from '@/api/membership'
 import { formatDate, formatDateTime } from '@/lib/dates'
@@ -25,6 +27,7 @@ const REASON: Record<NonNullable<TierTransition['reason']>, string> = {
   DROPPED: 'Dropped a tier',
   LEGACY_START: 'Legacy start',
   VERSION_REEVALUATED: 'Ladder changed',
+  ADMIN_SET: 'Set by hand',
 }
 
 const points = (value: number | undefined) => (value ?? 0).toLocaleString('en-IN')
@@ -41,16 +44,25 @@ function MemberTierCard({ userId }: { userId: string }) {
   const [page, setPage] = React.useState(0)
   const history = useUserTierHistoryQuery(userId, page, HISTORY_PAGE_SIZE)
 
+  const { has } = usePermissions()
+  const [changing, setChanging] = React.useState(false)
   const state = tier.data
   const current = state?.tier
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Membership</CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle>Membership</CardTitle>
+          {state?.provisioned && has('membership.tier.set') && (
+            <Button variant="outline" onClick={() => setChanging(true)}>
+              Change tier
+            </Button>
+          )}
+        </div>
         <CardDescription>
-          The tier is held as state and changes only on a promotion, a cycle end or a ladder change.
-          Spending Bits never changes it.
+          The tier is held as state and changes on a promotion, a cycle end, a ladder change or when
+          someone sets it by hand. Spending Bits never changes it.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -143,7 +155,15 @@ function MemberTierCard({ userId }: { userId: string }) {
                 {history.data!.content!.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>{when(row.at)}</TableCell>
-                    <TableCell>{row.reason ? REASON[row.reason] : '—'}</TableCell>
+                    <TableCell>
+                      {row.reason ? REASON[row.reason] : '—'}
+                      {row.reason === 'ADMIN_SET' && (
+                        <span className="block max-w-56 text-xs whitespace-normal text-muted-foreground">
+                          {row.actorName ? `By ${row.actorName}` : 'By a team member'}
+                          {row.note ? ` — ${row.note}` : ''}
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <span className="flex flex-wrap items-center gap-1.5">
                         {row.fromCode && (
@@ -188,6 +208,9 @@ function MemberTierCard({ userId }: { userId: string }) {
           )}
         </div>
       </CardContent>
+      {changing && state && (
+        <ChangeTierDialog userId={userId} state={state} onClose={() => setChanging(false)} />
+      )}
     </Card>
   )
 }

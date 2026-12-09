@@ -175,7 +175,16 @@ function OrdersPage() {
     {
       id: 'number',
       header: 'Order',
-      cell: ({ row }) => <span className="font-mono">{row.original.number}</span>,
+      cell: ({ row }) => (
+        <span className="font-mono">
+          {row.original.number}
+          {!!row.original.discountMinor && (
+            <Badge variant="outline" className="ml-2 font-sans">
+              Discount
+            </Badge>
+          )}
+        </span>
+      ),
     },
     {
       id: 'placedAt',
@@ -207,7 +216,9 @@ function OrdersPage() {
           <div className="leading-tight">
             <Badge variant="secondary">Placed by the team</Badge>
             {row.original.createdBy?.displayName && (
-              <div className="text-xs text-muted-foreground">{row.original.createdBy.displayName}</div>
+              <div className="text-xs text-muted-foreground">
+                {row.original.createdBy.displayName}
+              </div>
             )}
           </div>
         ) : (
@@ -513,7 +524,9 @@ function OrdersPage() {
               variant="outline"
               disabled={printer.pending || !!printBlocked}
               title={printBlocked}
-              onClick={() => void printer.run({ orderNumbers: toPrint }).then((ok) => ok && clear())}
+              onClick={() =>
+                void printer.run({ orderNumbers: toPrint }).then((ok) => ok && clear())
+              }
             >
               Print labels
               {toPrint.length > 0 && toPrint.length < selection.size ? ` (${toPrint.length})` : ''}

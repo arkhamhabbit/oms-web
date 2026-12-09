@@ -129,21 +129,22 @@ function OrderDetailPage() {
         <TierBadge code={order.tierCode} />
         {order.source === 'ADMIN' && (
           <Badge variant="secondary" data-testid="placed-by-team">
-            Placed by the team{order.createdBy?.displayName ? ` · ${order.createdBy.displayName}` : ''}
+            Placed by the team
+            {order.createdBy?.displayName ? ` · ${order.createdBy.displayName}` : ''}
           </Badge>
         )}
         {order.priceHonoured && (
           <Badge variant="outline">Price honoured (pricing moved after the quote)</Badge>
         )}
-        <span className="text-sm text-muted-foreground">Placed {formatDateTime(order.placedAt)}</span>
+        <span className="text-sm text-muted-foreground">
+          Placed {formatDateTime(order.placedAt)}
+        </span>
         <div className="ml-auto flex items-center gap-2">
           {shippingPrimary && (
             <Button
               disabled={!canBook || printer.pending}
               title={canBook ? undefined : 'Needs shipping.book'}
-              onClick={() =>
-                shippingPrimary === 'book' ? book() : print(order.shipment!.id!)
-              }
+              onClick={() => (shippingPrimary === 'book' ? book() : print(order.shipment!.id!))}
             >
               {shippingPrimary === 'book' ? 'Book shipment' : 'Print label'}
             </Button>
@@ -151,7 +152,9 @@ function OrderDetailPage() {
           {primary && (
             <Button
               disabled={!has(ACTION_PERMISSION[primary])}
-              title={has(ACTION_PERMISSION[primary]) ? undefined : `Needs ${ACTION_PERMISSION[primary]}`}
+              title={
+                has(ACTION_PERMISSION[primary]) ? undefined : `Needs ${ACTION_PERMISSION[primary]}`
+              }
               onClick={() => setAction(primary)}
             >
               {ACTION_LABEL[primary]}
@@ -257,9 +260,19 @@ function OrderDetailPage() {
                     <TableRow key={line.lineNumber}>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <LineThumb image={line.primaryImage} alt={line.productName ?? 'Product'} />
+                          <LineThumb
+                            image={line.primaryImage}
+                            alt={line.productName ?? 'Product'}
+                          />
                           <div>
-                            <div>{line.productName}</div>
+                            <div>
+                              {line.productName}
+                              {line.rewardLine && (
+                                <Badge variant="secondary" className="ml-2">
+                                  Reward — {line.rewardName ?? 'reward'}
+                                </Badge>
+                              )}
+                            </div>
                             <div className="text-xs text-muted-foreground">
                               {[line.variantName, ...(line.optionLabels ?? [])]
                                 .filter(Boolean)
@@ -270,14 +283,34 @@ function OrderDetailPage() {
                       </TableCell>
                       <TableCell className="font-mono text-xs">{line.skuCode}</TableCell>
                       <TableCell className="text-right">{line.quantity}</TableCell>
-                      <TableCell className="text-right">{rupees(line.unitPriceMinor)}</TableCell>
+                      <TableCell className="text-right">
+                        {line.rewardLine ? (
+                          <>
+                            <div>{line.unitPriceMinor ? rupees(line.unitPriceMinor) : 'Free'}</div>
+                            {!!line.unitMrpMinor && (
+                              <div className="text-xs text-muted-foreground">
+                                MRP {rupees(line.unitMrpMinor)}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          rupees(line.unitPriceMinor)
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         {line.paidWithBits
                           ? `${(line.lineBits ?? 0).toLocaleString('en-IN')} Bits (${(line.bitsPerUnit ?? 0).toLocaleString('en-IN')} each)`
                           : 'No'}
                       </TableCell>
                       <TableCell className="text-right">{line.gstRate ?? 0}%</TableCell>
-                      <TableCell className="text-right">{rupees(line.lineTotalMinor)}</TableCell>
+                      <TableCell className="text-right">
+                        {rupees(line.lineTotalMinor)}
+                        {!line.rewardLine && !!line.discountShareMinor && (
+                          <div className="text-xs text-muted-foreground">
+                            − {rupees(line.discountShareMinor)} discount
+                          </div>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -292,12 +325,7 @@ function OrderDetailPage() {
 
           <OrderRefundsCard order={order} onStale={() => void orderQuery.refetch()} />
 
-          <ShipmentPanel
-            order={order}
-            onBook={book}
-            onPrint={print}
-            printing={printer.pending}
-          />
+          <ShipmentPanel order={order} onBook={book} onPrint={print} printing={printer.pending} />
 
           <Card>
             <CardHeader>
@@ -328,7 +356,8 @@ function OrderDetailPage() {
             <CardContent className="flex flex-col gap-2">
               {actions.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No action applies to an order that is {order.status?.toLowerCase().replace(/_/g, ' ')}.
+                  No action applies to an order that is{' '}
+                  {order.status?.toLowerCase().replace(/_/g, ' ')}.
                 </p>
               )}
               {actions.map((a) => {

@@ -141,3 +141,41 @@ export function parseWholeNumber(text: string): number | null {
   const trimmed = text.trim().replace(/,/g, '')
   return /^\d{1,15}$/.test(trimmed) ? Number.parseInt(trimmed, 10) : null
 }
+
+// --- Changing a member's tier by hand (D7.19) ----------------------------------------------------
+
+export const TIER_RULES_SENTENCE =
+  'The usual rules carry on from this tier: earning Bits still moves the member up, and at the end of their cycle the keep-or-drop rule applies as for anyone.'
+export const TIER_LOWER_SENTENCE = 'Rewards they already hold are kept.'
+export const TIER_CONFLICT_SENTENCE =
+  "This member's tier changed while you were looking. Check it and try again."
+
+interface RankedTier {
+  code?: string
+  name?: string
+  rank?: number
+}
+
+/** The tiers a rise passes through, the target included, lowest first. */
+export function tiersReached(tiers: RankedTier[], fromRank: number, toRank: number): RankedTier[] {
+  return tiers
+    .filter((t) => (t.rank ?? 0) > fromRank && (t.rank ?? 0) <= toRank)
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+}
+
+/** What setting `target` does beyond the usual rules: a rise names the tiers passed. */
+export function tierChangeSentence(
+  tiers: RankedTier[],
+  current: RankedTier | undefined,
+  target: RankedTier | undefined
+): string | undefined {
+  if (!target || (target.rank ?? 0) === (current?.rank ?? 0)) {
+    return undefined
+  }
+  if ((target.rank ?? 0) < (current?.rank ?? 0)) {
+    return TIER_LOWER_SENTENCE
+  }
+  const passed = tiersReached(tiers, current?.rank ?? 0, target.rank ?? 0)
+  const names = passed.map((t) => t.name ?? t.code).join(', ')
+  return `Moving a member up counts as reaching every tier on the way — they will be given the tier rewards of ${names || 'any tier rewards that are on'}.`
+}
