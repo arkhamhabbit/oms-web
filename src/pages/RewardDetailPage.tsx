@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AuditList } from '@/components/audit/AuditList'
+import { endUsedByWarning, usedByText } from '@/lib/steps'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { BackLink, DetailError } from '@/components/common/PageParts'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
@@ -151,6 +152,9 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
       <p className="text-sm">
         <RewardSentence reward={reward} />
       </p>
+      {(reward.milestoneDayCounts?.length ?? 0) > 0 && (
+        <p className="-mt-2 text-sm font-medium">{usedByText(reward.milestoneDayCounts)}</p>
+      )}
       {reward.description && (
         <p className="-mt-2 text-sm text-muted-foreground">{reward.description}</p>
       )}
@@ -216,6 +220,9 @@ function Detail({ reward, onReload }: { reward: Reward; onReload: () => void }) 
           <RewardSentence reward={reward} />
         </p>
         <p>{confirm === 'end' ? END_SENTENCE : 'Its terms cannot be changed after this.'}</p>
+        {confirm === 'end' && (reward.milestoneDayCounts?.length ?? 0) > 0 && (
+          <p className="font-medium">{endUsedByWarning(reward.milestoneDayCounts)}</p>
+        )}
       </ConfirmDialog>
     </div>
   )

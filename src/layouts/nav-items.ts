@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
   Tags,
+  Footprints,
   FolderTree,
   ListTree,
   Package,
@@ -50,6 +51,7 @@ export const navItems: NavItem[] = [
   { label: 'Membership', to: '/membership', icon: Medal, permission: 'membership.read' },
   { label: 'Earn rules', to: '/earn', icon: Gift, permission: 'earn.read' },
   { label: 'Rewards', to: '/rewards', icon: Trophy, permission: 'rewards.read' },
+  { label: 'Daily step goal', to: '/steps', icon: Footprints, permission: 'steps.read' },
   { label: 'Orders', to: '/orders', icon: ShoppingBag, permission: 'orders.read', group: 'Orders' },
   {
     label: 'Shipping',
