@@ -60,3 +60,47 @@ export const SETTING_LABELS: Record<keyof typeof SETTING_HELP, string> = {
   plausibleMaxSteps: 'Plausible daily maximum (steps)',
   correctionDays: 'Days back a correction may reach',
 }
+
+// ---- Streak milestones -------------------------------------------------------------------
+
+export const MILESTONE_REWARD_HELP =
+  "A milestone's reward must be 'given by hand or milestone only', so members get it only by reaching the streak. Create one in Rewards first."
+export const MILESTONE_ONCE =
+  'Each member is paid a milestone once, ever — not again on a later streak.'
+export const MILESTONE_REMOVE_WARNING =
+  "Members who were owed this milestone's reward and have not received it will not get it."
+export const MILESTONE_ENDED_REWARD =
+  'Its reward is ended — members reaching it are recorded as missed until you give it another reward.'
+
+export function dayCountChangeWarning(n: number): string {
+  return `Members count towards this milestone from now. Anyone already past ${n} days gets it the next time their streak reaches ${n}.`
+}
+
+/** "3-day", "3-day and 7-day", "3-day, 7-day and 30-day". */
+function dayList(counts: number[]): string {
+  const parts = [...counts].sort((a, b) => a - b).map((n) => `${n}-day`)
+  return parts.length <= 1
+    ? parts.join('')
+    : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
+
+/** What a reward shows when a streak milestone gives it; empty when none does. */
+export function usedByText(counts: number[] | undefined): string {
+  if (!counts || counts.length === 0) {
+    return ''
+  }
+  return `Used by the ${dayList(counts)} milestone${counts.length > 1 ? 's' : ''}`
+}
+
+/** The warning before ending a reward a milestone gives. */
+export function endUsedByWarning(counts: number[] | undefined): string {
+  return counts && counts.length > 0
+    ? `${usedByText(counts)}. Members reaching ${counts.length > 1 ? 'them' : 'it'} will be recorded as missed until you give ${counts.length > 1 ? 'them' : 'it'} another reward.`
+    : ''
+}
+
+export const AWARD_STATUS_TEXT = {
+  PAID: 'Paid',
+  MISSED: 'Missed',
+  CANCELLED: 'Cancelled',
+} as const
