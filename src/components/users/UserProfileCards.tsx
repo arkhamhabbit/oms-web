@@ -60,7 +60,9 @@ function UserAddressesCard({ userId }: { userId: string }) {
               {address.isDefault && <Badge>Default</Badge>}
             </div>
             <p>{addressLine(address)}</p>
-            {lacksPlace(address) && <p className="text-xs text-muted-foreground">{NO_PLACE_NOTE}</p>}
+            {lacksPlace(address) && (
+              <p className="text-xs text-muted-foreground">{NO_PLACE_NOTE}</p>
+            )}
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-muted-foreground">
               Delivery mobile <span className="font-mono">{address.deliveryMobile}</span>
               {address.deliveryMobileVerified ? (

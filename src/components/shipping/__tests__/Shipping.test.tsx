@@ -27,7 +27,14 @@ import ShippingSettingsPage from '@/pages/ShippingSettingsPage'
 
 installRadixPolyfills()
 
-const ALL = ['orders.read', 'orders.write', 'orders.fulfil', 'shipping.read', 'shipping.book', 'warehouse.read']
+const ALL = [
+  'orders.read',
+  'orders.write',
+  'orders.fulfil',
+  'shipping.read',
+  'shipping.book',
+  'warehouse.read',
+]
 
 function summary(n: number, extra: Partial<OrderSummary> = {}): OrderSummary {
   return {
@@ -71,9 +78,27 @@ const SETTINGS = {
 }
 
 const PROVIDERS = [
-  { code: 'MANUAL', name: 'Manual', configured: true, isDefault: true, supports: { label: false, tracking: false, cancel: true } },
-  { code: 'PROSHIP', name: 'Proship', configured: true, isDefault: false, supports: { label: true, tracking: true, cancel: true } },
-  { code: 'OTHER', name: 'Other courier', configured: false, isDefault: false, supports: { label: true, tracking: true, cancel: false } },
+  {
+    code: 'MANUAL',
+    name: 'Manual',
+    configured: true,
+    isDefault: true,
+    supports: { label: false, tracking: false, cancel: true },
+  },
+  {
+    code: 'PROSHIP',
+    name: 'Proship',
+    configured: true,
+    isDefault: false,
+    supports: { label: true, tracking: true, cancel: true },
+  },
+  {
+    code: 'OTHER',
+    name: 'Other courier',
+    configured: false,
+    isDefault: false,
+    supports: { label: true, tracking: true, cancel: false },
+  },
 ]
 
 const WAREHOUSE = {
@@ -94,7 +119,9 @@ const WAREHOUSE = {
 
 function render(ui: React.ReactElement, path: string, route: string) {
   return rtlRender(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MemoryRouter initialEntries={[path]}>
         <BreadcrumbProvider>
           <Routes>
@@ -108,7 +135,11 @@ function render(ui: React.ReactElement, path: string, route: string) {
 
 type Extra = (call: RecordedCall) => Response | undefined
 
-function serve(permissions: string[], extra: Extra = () => undefined, list: OrderSummary[] = [summary(5)]) {
+function serve(
+  permissions: string[],
+  extra: Extra = () => undefined,
+  list: OrderSummary[] = [summary(5)]
+) {
   respondWith((call) => {
     const answer = extra(call)
     if (answer) return answer
@@ -120,17 +151,29 @@ function serve(permissions: string[], extra: Extra = () => undefined, list: Orde
       return json(200, { content: list, totalElements: list.length, totalPages: 1 })
     }
     if (path === '/api/admin/orders/settings') {
-      return json(200, { shippingFeeMinor: 4900, paymentTimeoutMinutes: 15, paymentLinkValidityHours: 24, cancelUntil: 'PACKED' })
+      return json(200, {
+        shippingFeeMinor: 4900,
+        paymentTimeoutMinutes: 15,
+        paymentLinkValidityHours: 24,
+        cancelUntil: 'PACKED',
+      })
     }
     if (path === '/api/admin/shipping/settings') return json(200, SETTINGS)
     if (path === '/api/admin/shipping/settings/versions') {
       return json(200, { content: [SETTINGS], totalElements: 1, totalPages: 1 })
     }
     if (path === '/api/admin/shipping/providers') return json(200, PROVIDERS)
-    if (path === '/api/admin/warehouses') return json(200, { content: [WAREHOUSE], totalElements: 1, totalPages: 1 })
+    if (path === '/api/admin/warehouses')
+      return json(200, { content: [WAREHOUSE], totalElements: 1, totalPages: 1 })
     if (path === '/api/admin/warehouses/w-1') return json(200, WAREHOUSE)
-    if (path === '/api/admin/shipments') return json(200, { content: [], totalElements: 0, totalPages: 0 })
-    return json(404, { code: 'NOT_FOUND', message: `unmocked ${path}`, traceId: 't', fieldErrors: [] })
+    if (path === '/api/admin/shipments')
+      return json(200, { content: [], totalElements: 0, totalPages: 0 })
+    return json(404, {
+      code: 'NOT_FOUND',
+      message: `unmocked ${path}`,
+      traceId: 't',
+      fieldErrors: [],
+    })
   })
 }
 
@@ -141,7 +184,10 @@ beforeEach(() => {
   sessionStorage.clear()
   tab.location.href = ''
   tab.close.mockClear()
-  vi.stubGlobal('open', vi.fn(() => tab))
+  vi.stubGlobal(
+    'open',
+    vi.fn(() => tab)
+  )
   URL.createObjectURL = vi.fn(() => 'blob:labels')
 })
 
@@ -201,12 +247,22 @@ describe('the selection cap', () => {
     const user = userEvent.setup()
     serve(ALL)
     render(<OrdersPage />, '/orders', '/orders')
-    for (const label of ['To ship', 'Booking failed', 'Booked, label not printed', 'In transit', 'Problems']) {
+    for (const label of [
+      'To ship',
+      'Booking failed',
+      'Booked, label not printed',
+      'In transit',
+      'Problems',
+    ]) {
       await waitFor(() => expect(screen.getByLabelText(`${label} count`)).toHaveTextContent('1'))
     }
     await user.click(screen.getByRole('button', { name: /^To ship/ }))
     await waitFor(() => {
-      const list = calls.filter((c) => c.url.pathname === '/api/admin/orders' && c.url.searchParams.get('size') === '20').at(-1)!
+      const list = calls
+        .filter(
+          (c) => c.url.pathname === '/api/admin/orders' && c.url.searchParams.get('size') === '20'
+        )
+        .at(-1)!
       expect(list.url.searchParams.get('bookable')).toBe('true')
       expect(list.url.searchParams.get('status')).toBeNull()
       expect(list.url.searchParams.getAll('shipmentState')).toEqual(['NONE'])
@@ -261,8 +317,20 @@ describe('the selection cap', () => {
     const user = userEvent.setup()
     const rows = [
       summary(5),
-      summary(6, { bookable: false, status: 'PACKED', shipmentState: 'BOOKED', shipmentId: 's-6', courierName: 'Delhivery', awb: 'AWB6' }),
-      summary(7, { bookable: false, status: 'DELIVERED', shipmentState: 'DELIVERED', shipmentId: null }),
+      summary(6, {
+        bookable: false,
+        status: 'PACKED',
+        shipmentState: 'BOOKED',
+        shipmentId: 's-6',
+        courierName: 'Delhivery',
+        awb: 'AWB6',
+      }),
+      summary(7, {
+        bookable: false,
+        status: 'DELIVERED',
+        shipmentState: 'DELIVERED',
+        shipmentId: null,
+      }),
     ]
     serve(ALL, undefined, rows)
     render(<OrdersPage />, '/orders', '/orders')
@@ -291,30 +359,29 @@ describe('the selection cap', () => {
   })
 
   it('reads courier, AWB and tracking from the row with no shipment reads, and shows items and payment status', async () => {
-    serve(
-      ALL,
-      undefined,
-      [
-        summary(5),
-        summary(6, {
-          bookable: false,
-          status: 'PACKED',
-          shipmentState: 'BOOKED',
-          shipmentId: 's-6',
-          providerCode: 'PROSHIP',
-          courierName: 'Delhivery',
-          awb: 'AWB-6',
-          trackingUrl: 'https://track.example/AWB-6',
-          itemCount: 7,
-          paymentStatus: 'REFUND_PENDING',
-        }),
-      ]
-    )
+    serve(ALL, undefined, [
+      summary(5),
+      summary(6, {
+        bookable: false,
+        status: 'PACKED',
+        shipmentState: 'BOOKED',
+        shipmentId: 's-6',
+        providerCode: 'PROSHIP',
+        courierName: 'Delhivery',
+        awb: 'AWB-6',
+        trackingUrl: 'https://track.example/AWB-6',
+        itemCount: 7,
+        paymentStatus: 'REFUND_PENDING',
+      }),
+    ])
     render(<OrdersPage />, '/orders', '/orders')
     const rowOf = (n: string) => screen.getByText(n).closest('tr')!
     await waitFor(() => expect(rowOf('HBT_10000006')).toHaveTextContent('Delhivery · AWB-6'))
     const row6 = rowOf('HBT_10000006')
-    expect(within(row6).getByRole('link', { name: 'Track' })).toHaveAttribute('href', 'https://track.example/AWB-6')
+    expect(within(row6).getByRole('link', { name: 'Track' })).toHaveAttribute(
+      'href',
+      'https://track.example/AWB-6'
+    )
     expect(row6).toHaveTextContent('7')
     expect(row6).toHaveTextContent('Refund owed') // the served paymentStatus, not a guess from confirmedAt
     expect(rowOf('HBT_10000005')).toHaveTextContent('Not booked')
@@ -359,19 +426,30 @@ describe('booking from the list', () => {
 
   it('opens with the preview, leaves out the order it refuses, and books the rest with courier and AWB from the result', async () => {
     const user = userEvent.setup()
-    serve(ALL, (call) => {
-      if (call.url.pathname === '/api/admin/shipments/preview') return json(200, PREVIEW)
-      if (call.url.pathname === '/api/admin/shipments/book') {
-        return json(200, {
-          booked: 1,
-          refused: 0,
-          results: [
-            { orderId: 'o-5', orderNumber: 'HBT_10000005', outcome: 'BOOKED', shipmentId: 's-5', courierName: 'Hand delivery', awb: 'W-1' },
-          ],
-        })
-      }
-      return undefined
-    }, [summary(5), summary(6)])
+    serve(
+      ALL,
+      (call) => {
+        if (call.url.pathname === '/api/admin/shipments/preview') return json(200, PREVIEW)
+        if (call.url.pathname === '/api/admin/shipments/book') {
+          return json(200, {
+            booked: 1,
+            refused: 0,
+            results: [
+              {
+                orderId: 'o-5',
+                orderNumber: 'HBT_10000005',
+                outcome: 'BOOKED',
+                shipmentId: 's-5',
+                courierName: 'Hand delivery',
+                awb: 'W-1',
+              },
+            ],
+          })
+        }
+        return undefined
+      },
+      [summary(5), summary(6)]
+    )
     render(<OrdersPage />, '/orders', '/orders')
 
     await waitFor(() => expect(screen.getByLabelText('Select HBT_10000006')).toBeInTheDocument())
@@ -390,7 +468,9 @@ describe('booking from the list', () => {
     const row6 = within(dialog).getByTestId('preview-HBT_10000006')
     expect(row6).toHaveAttribute('data-bookable', 'false')
     expect(row6).toHaveTextContent('Order HBT_10000006 is not paid yet, so it cannot be booked.')
-    expect(within(dialog).getByTestId('preview-excluded')).toHaveTextContent('1 order cannot be booked and is left out')
+    expect(within(dialog).getByTestId('preview-excluded')).toHaveTextContent(
+      '1 order cannot be booked and is left out'
+    )
     const preview = calls.find((c) => c.url.pathname === '/api/admin/shipments/preview')!
     expect(preview.body).toEqual({ orderNumbers: ['HBT_10000005', 'HBT_10000006'] })
 
@@ -401,25 +481,37 @@ describe('booking from the list', () => {
     await user.click(book)
 
     const results = await screen.findByRole('table', { name: 'Booking results' })
-    const booked = within(results).getAllByRole('row').find((r) => r.getAttribute('data-outcome') === 'BOOKED')!
+    const booked = within(results)
+      .getAllByRole('row')
+      .find((r) => r.getAttribute('data-outcome') === 'BOOKED')!
     expect(booked).toHaveTextContent('Hand delivery')
     expect(booked).toHaveTextContent('W-1')
 
     const post = calls.find((c) => c.url.pathname === '/api/admin/shipments/book')!
     expect(post.headers.get('Idempotency-Key')).toBeTruthy()
-    expect(post.body).toEqual({ orders: [{ orderId: 'o-5', carrier: 'Hand delivery', trackingReference: 'W-1' }] })
+    expect(post.body).toEqual({
+      orders: [{ orderId: 'o-5', carrier: 'Hand delivery', trackingReference: 'W-1' }],
+    })
     // courier and AWB came with the result: no follow-up read of the new shipment
-    expect(calls.some((c) => c.method === 'GET' && c.url.pathname.startsWith('/api/admin/shipments/'))).toBe(false)
+    expect(
+      calls.some((c) => c.method === 'GET' && c.url.pathname.startsWith('/api/admin/shipments/'))
+    ).toBe(false)
     expect(screen.queryByRole('region', { name: 'Selection' })).not.toBeInTheDocument()
   }, 15000) // types into fields: slow under a full parallel run
 
   it('keeps an override editable and sends it', async () => {
     const user = userEvent.setup()
-    serve(ALL, (call) => {
-      if (call.url.pathname === '/api/admin/shipments/preview') return json(200, { bookable: 1, results: [PREVIEW.results[0]] })
-      if (call.url.pathname === '/api/admin/shipments/book') return json(200, { booked: 1, refused: 0, results: [] })
-      return undefined
-    }, [summary(5)])
+    serve(
+      ALL,
+      (call) => {
+        if (call.url.pathname === '/api/admin/shipments/preview')
+          return json(200, { bookable: 1, results: [PREVIEW.results[0]] })
+        if (call.url.pathname === '/api/admin/shipments/book')
+          return json(200, { booked: 1, refused: 0, results: [] })
+        return undefined
+      },
+      [summary(5)]
+    )
     render(<OrdersPage />, '/orders', '/orders')
     await waitFor(() => expect(screen.getByLabelText('Select HBT_10000005')).toBeInTheDocument())
     await user.click(screen.getByLabelText('Select HBT_10000005'))
@@ -431,26 +523,46 @@ describe('booking from the list', () => {
     await user.type(within(dialog).getByLabelText('Carrier for HBT_10000005'), 'X')
     await user.type(within(dialog).getByLabelText('Tracking reference for HBT_10000005'), 'T')
     await user.click(within(dialog).getByRole('button', { name: 'Book 1' }))
-    await waitFor(() => expect(calls.some((c) => c.url.pathname === '/api/admin/shipments/book')).toBe(true))
+    await waitFor(() =>
+      expect(calls.some((c) => c.url.pathname === '/api/admin/shipments/book')).toBe(true)
+    )
     const post = calls.find((c) => c.url.pathname === '/api/admin/shipments/book')!
     expect(post.body).toMatchObject({ orders: [{ orderId: 'o-5', weightGrams: 350 }] })
   }, 15000)
 
   it('prints nothing when the server refuses one label, and shows its sentence', async () => {
     const user = userEvent.setup()
-    serve(ALL, (call) => {
-      if (call.url.pathname === '/api/admin/shipments/labels') {
-        return refusal(422, 'BUSINESS_RULE_VIOLATION', 'HBT_10000005 has no provider label: it was booked by hand.')
-      }
-      return undefined
-    }, [summary(5, { status: 'PACKED', shipmentState: 'BOOKED', bookable: false, shipmentId: 's-5', providerCode: 'MANUAL' })])
+    serve(
+      ALL,
+      (call) => {
+        if (call.url.pathname === '/api/admin/shipments/labels') {
+          return refusal(
+            422,
+            'BUSINESS_RULE_VIOLATION',
+            'HBT_10000005 has no provider label: it was booked by hand.'
+          )
+        }
+        return undefined
+      },
+      [
+        summary(5, {
+          status: 'PACKED',
+          shipmentState: 'BOOKED',
+          bookable: false,
+          shipmentId: 's-5',
+          providerCode: 'MANUAL',
+        }),
+      ]
+    )
     render(<OrdersPage />, '/orders', '/orders')
 
     await waitFor(() => expect(screen.getByLabelText('Select HBT_10000005')).toBeInTheDocument())
     await user.click(screen.getByLabelText('Select HBT_10000005'))
     await user.click(screen.getByRole('button', { name: 'Print labels' }))
 
-    const alert = await screen.findByText('HBT_10000005 has no provider label: it was booked by hand.')
+    const alert = await screen.findByText(
+      'HBT_10000005 has no provider label: it was booked by hand.'
+    )
     expect(alert.closest('[role="dialog"]')).toHaveTextContent('Labels not printed')
     expect(tab.close).toHaveBeenCalled()
     expect(tab.location.href).toBe('')
@@ -488,9 +600,15 @@ function serveOrder(order: OrderDetail, permissions = ALL, detail?: object) {
 
 describe('the Shipment panel', () => {
   it('not booked: Book shipment is the header action, and a booking failure shows its sentence', async () => {
-    serveOrder({ ...ORDER, shipmentState: 'BOOKING_FAILED', bookingFailure: 'The pickup warehouse has no contact email.' })
+    serveOrder({
+      ...ORDER,
+      shipmentState: 'BOOKING_FAILED',
+      bookingFailure: 'The pickup warehouse has no contact email.',
+    })
     render(<OrderDetailPage />, '/orders/o-5', '/orders/:id')
-    expect(await screen.findByText('The pickup warehouse has no contact email.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('The pickup warehouse has no contact email.')
+    ).toBeInTheDocument()
     expect(screen.getAllByText('Booking failed').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: 'Book shipment' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Pack' })).not.toBeInTheDocument()
@@ -515,10 +633,36 @@ describe('the Shipment panel', () => {
     widthMm: 150,
     heightMm: 100,
     events: [
-      { id: 'ev0', eventAt: '2026-11-17T09:00:00Z', providerStatusCode: 'CANCELLED', status: 'CANCELLED', source: 'SYSTEM' },
-      { id: 'ev1', eventAt: '2026-11-18T10:00:00Z', providerStatusCode: 'BOOKED', status: 'BOOKED', source: 'ADMIN' },
-      { id: 'ev2', eventAt: '2026-11-18T12:00:00Z', providerStatusCode: '6', status: 'IN_TRANSIT', location: 'Delhi hub', source: 'POLL' },
-      { id: 'ev3', eventAt: '2026-11-18T13:00:00Z', providerStatusCode: 'COURIER_CHANGED', status: null, source: 'POLL', remark: 'PROSHIP reports courier Delhivery; it was XpressBees testing Ankit.' },
+      {
+        id: 'ev0',
+        eventAt: '2026-11-17T09:00:00Z',
+        providerStatusCode: 'CANCELLED',
+        status: 'CANCELLED',
+        source: 'SYSTEM',
+      },
+      {
+        id: 'ev1',
+        eventAt: '2026-11-18T10:00:00Z',
+        providerStatusCode: 'BOOKED',
+        status: 'BOOKED',
+        source: 'ADMIN',
+      },
+      {
+        id: 'ev2',
+        eventAt: '2026-11-18T12:00:00Z',
+        providerStatusCode: '6',
+        status: 'IN_TRANSIT',
+        location: 'Delhi hub',
+        source: 'POLL',
+      },
+      {
+        id: 'ev3',
+        eventAt: '2026-11-18T13:00:00Z',
+        providerStatusCode: 'COURIER_CHANGED',
+        status: null,
+        source: 'POLL',
+        remark: 'PROSHIP reports courier Delhivery; it was XpressBees testing Ankit.',
+      },
     ],
     calls: [{ id: 'c-own', action: 'BOOK', success: true, providerCode, createdAt: BOOKED_AT }],
   })
@@ -529,12 +673,35 @@ describe('the Shipment panel', () => {
     shipment: manualShipment,
     shipments: [
       manualShipment,
-      { id: 's-old', providerCode: 'MANUAL', status: 'CANCELLED', awb: 'W-OLD', bookedAt: '2026-11-17T10:00:00Z', cancelledAt: '2026-11-17T10:05:00Z' },
+      {
+        id: 's-old',
+        providerCode: 'MANUAL',
+        status: 'CANCELLED',
+        awb: 'W-OLD',
+        bookedAt: '2026-11-17T10:00:00Z',
+        cancelledAt: '2026-11-17T10:05:00Z',
+      },
     ],
     events: [],
     shippingCalls: [
-      { id: 'c-1', action: 'BOOK', success: false, providerCode: 'PROSHIP', httpStatus: 422, createdAt: '2026-11-17T10:00:00Z', sentence: 'No courier rule covers this order.', triggeredByName: 'Super Admin' },
-      { id: 'c-2', action: 'AUTH', success: true, providerCode: 'PROSHIP', httpStatus: 200, createdAt: '2026-11-17T09:59:59Z' },
+      {
+        id: 'c-1',
+        action: 'BOOK',
+        success: false,
+        providerCode: 'PROSHIP',
+        httpStatus: 422,
+        createdAt: '2026-11-17T10:00:00Z',
+        sentence: 'No courier rule covers this order.',
+        triggeredByName: 'Super Admin',
+      },
+      {
+        id: 'c-2',
+        action: 'AUTH',
+        success: true,
+        providerCode: 'PROSHIP',
+        httpStatus: 200,
+        createdAt: '2026-11-17T09:59:59Z',
+      },
     ],
   }
 
@@ -544,7 +711,9 @@ describe('the Shipment panel', () => {
 
     expect(await screen.findAllByRole('button', { name: 'Ship' })).not.toHaveLength(0)
     expect(screen.getAllByText('Booked, awaiting pickup').length).toBeGreaterThan(0)
-    const events = within(await screen.findByRole('list', { name: 'Tracking events' })).getAllByRole('listitem')
+    const events = within(
+      await screen.findByRole('list', { name: 'Tracking events' })
+    ).getAllByRole('listitem')
     expect(events[0]).toHaveTextContent('Courier changed to Delhivery')
     expect(events[1]).toHaveTextContent('In transit · Delhi hub')
     expect(events[2]).toHaveTextContent('Booked')
@@ -557,14 +726,20 @@ describe('the Shipment panel', () => {
     expect(screen.queryByRole('button', { name: 'Refresh tracking' })).not.toBeInTheDocument()
   })
 
-  it('lists the order\'s booking attempts apart from the shipment\'s own log, each opening whole with a name', async () => {
+  it("lists the order's booking attempts apart from the shipment's own log, each opening whole with a name", async () => {
     const user = userEvent.setup()
     serve(ALL, (call) => {
       if (call.url.pathname === '/api/admin/orders/o-5') return json(200, packed)
       if (call.url.pathname === '/api/admin/shipments/s-5') return json(200, detail('MANUAL'))
       if (call.url.pathname === '/api/admin/shipping/calls/c-1') {
         return json(200, {
-          call: { id: 'c-1', action: 'BOOK', success: false, providerCode: 'PROSHIP', triggeredBy: { id: null, kind: 'SYSTEM', displayName: 'System' } },
+          call: {
+            id: 'c-1',
+            action: 'BOOK',
+            success: false,
+            providerCode: 'PROSHIP',
+            triggeredBy: { id: null, kind: 'SYSTEM', displayName: 'System' },
+          },
           requestBody: '{"a":1}',
           responseBody: '{"error":"3013"}',
         })
@@ -584,7 +759,7 @@ describe('the Shipment panel', () => {
     expect(screen.getByText(/3013/)).toBeInTheDocument()
   })
 
-  it('shows the shipment\'s own log, not the order\'s attempts', async () => {
+  it("shows the shipment's own log, not the order's attempts", async () => {
     const user = userEvent.setup()
     serveOrder(packed, ALL, detail('MANUAL'))
     render(<OrderDetailPage />, '/orders/o-5', '/orders/:id')
@@ -596,16 +771,54 @@ describe('the Shipment panel', () => {
   it('opens a cancelled shipment: its own events, the courier change and the cancel, and its own calls', async () => {
     const user = userEvent.setup()
     const old = {
-      shipment: { id: 's-old', providerCode: 'PROSHIP', status: 'CANCELLED', awb: 'W-OLD', version: 3, cancelledAt: '2026-11-17T10:05:00Z' },
+      shipment: {
+        id: 's-old',
+        providerCode: 'PROSHIP',
+        status: 'CANCELLED',
+        awb: 'W-OLD',
+        version: 3,
+        cancelledAt: '2026-11-17T10:05:00Z',
+      },
       cancelledBy: { id: 'u-1', kind: 'ADMIN', displayName: 'Super Admin' },
       events: [
-        { id: 'o0', eventAt: '2026-11-17T10:00:00Z', providerStatusCode: 'BOOKED', status: 'BOOKED', source: 'ADMIN' },
-        { id: 'o1', eventAt: '2026-11-17T10:02:00Z', providerStatusCode: 'COURIER_CHANGED', status: null, source: 'POLL', remark: 'PROSHIP reports courier Delhivery; it was XpressBees.' },
-        { id: 'o2', eventAt: '2026-11-17T10:05:00Z', providerStatusCode: 'CANCELLED', status: 'CANCELLED', source: 'ADMIN' },
+        {
+          id: 'o0',
+          eventAt: '2026-11-17T10:00:00Z',
+          providerStatusCode: 'BOOKED',
+          status: 'BOOKED',
+          source: 'ADMIN',
+        },
+        {
+          id: 'o1',
+          eventAt: '2026-11-17T10:02:00Z',
+          providerStatusCode: 'COURIER_CHANGED',
+          status: null,
+          source: 'POLL',
+          remark: 'PROSHIP reports courier Delhivery; it was XpressBees.',
+        },
+        {
+          id: 'o2',
+          eventAt: '2026-11-17T10:05:00Z',
+          providerStatusCode: 'CANCELLED',
+          status: 'CANCELLED',
+          source: 'ADMIN',
+        },
       ],
       calls: [
-        { id: 'c-old-1', action: 'BOOK', success: true, providerCode: 'PROSHIP', createdAt: '2026-11-17T10:00:00Z' },
-        { id: 'c-old-2', action: 'CANCEL', success: true, providerCode: 'PROSHIP', createdAt: '2026-11-17T10:05:00Z' },
+        {
+          id: 'c-old-1',
+          action: 'BOOK',
+          success: true,
+          providerCode: 'PROSHIP',
+          createdAt: '2026-11-17T10:00:00Z',
+        },
+        {
+          id: 'c-old-2',
+          action: 'CANCEL',
+          success: true,
+          providerCode: 'PROSHIP',
+          createdAt: '2026-11-17T10:05:00Z',
+        },
       ],
     }
     serve(ALL, (call) => {
@@ -626,7 +839,9 @@ describe('the Shipment panel', () => {
     await user.click(await screen.findByRole('button', { name: 'Open history of W-OLD' }))
 
     const drawer = await screen.findByRole('dialog', { name: 'Earlier shipment' })
-    const events = within(await within(drawer).findByRole('list', { name: 'Tracking events' })).getAllByRole('listitem')
+    const events = within(
+      await within(drawer).findByRole('list', { name: 'Tracking events' })
+    ).getAllByRole('listitem')
     expect(events).toHaveLength(3)
     expect(events[0]).toHaveTextContent('Cancelled')
     expect(events[1]).toHaveTextContent('Courier changed to Delhivery')
@@ -664,13 +879,22 @@ describe('the Shipment panel', () => {
       },
     })
     render(<OrderDetailPage />, '/orders/o-5', '/orders/:id')
-    expect(await screen.findByText('12 Test Street, Mukherjee Nagar, North West Delhi, Delhi 110009')).toBeInTheDocument()
+    expect(
+      await screen.findByText('12 Test Street, Mukherjee Nagar, North West Delhi, Delhi 110009')
+    ).toBeInTheDocument()
   })
 
   it('an older order without city and state shows what it has, nothing guessed', async () => {
     serveOrder({
       ...ORDER,
-      address: { addressId: 'a-1', line1: '9 Old Road', pincode: '400069', city: null, state: null, deliveryMobile: '+919999900001' },
+      address: {
+        addressId: 'a-1',
+        line1: '9 Old Road',
+        pincode: '400069',
+        city: null,
+        state: null,
+        deliveryMobile: '+919999900001',
+      },
     })
     render(<OrderDetailPage />, '/orders/o-5', '/orders/:id')
     expect(await screen.findByText('9 Old Road 400069')).toBeInTheDocument()
@@ -705,7 +929,16 @@ describe('the order page extras', () => {
       consumerMobile: '+919999900001',
       consumerEmail: 'asha@example.com',
       lines: [
-        { lineNumber: 1, productName: 'Tee', skuCode: 'TEE-1', quantity: 1, primaryImage: { thumbUrl: 'https://cdn.example/tee-thumb.jpg', url: 'https://cdn.example/tee.jpg' } },
+        {
+          lineNumber: 1,
+          productName: 'Tee',
+          skuCode: 'TEE-1',
+          quantity: 1,
+          primaryImage: {
+            thumbUrl: 'https://cdn.example/tee-thumb.jpg',
+            url: 'https://cdn.example/tee.jpg',
+          },
+        },
         { lineNumber: 2, productName: 'Cap', skuCode: 'CAP-1', quantity: 1, primaryImage: null },
       ],
     })
@@ -713,7 +946,10 @@ describe('the order page extras', () => {
     const img = await screen.findByAltText('Tee')
     expect(img).toHaveAttribute('src', 'https://cdn.example/tee-thumb.jpg')
     expect(screen.getAllByLabelText('No image')).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'asha@example.com' })).toHaveAttribute('href', 'mailto:asha@example.com')
+    expect(screen.getByRole('link', { name: 'asha@example.com' })).toHaveAttribute(
+      'href',
+      'mailto:asha@example.com'
+    )
   })
 
   it('shows no email line when none is served', async () => {
@@ -760,7 +996,13 @@ describe('shipping settings', () => {
   it('works without warehouse.read, and names every missing contact from missingContact', async () => {
     serve(['shipping.read', 'shipping.settings'], (call) =>
       call.url.pathname === '/api/admin/shipping/settings'
-        ? json(200, { ...SETTINGS, pickupWarehouse: { ...SETTINGS.pickupWarehouse, missingContact: ['NAME', 'PHONE', 'EMAIL'] } })
+        ? json(200, {
+            ...SETTINGS,
+            pickupWarehouse: {
+              ...SETTINGS.pickupWarehouse,
+              missingContact: ['NAME', 'PHONE', 'EMAIL'],
+            },
+          })
         : undefined
     )
     render(<ShippingSettingsPage />, '/shipping/settings', '/shipping/settings')
@@ -784,7 +1026,14 @@ describe('shipping settings', () => {
   it('shows no warning once the settings say nothing is missing', async () => {
     serve([...ALL, 'shipping.settings'], (call) =>
       call.url.pathname === '/api/admin/shipping/settings'
-        ? json(200, { ...SETTINGS, pickupWarehouse: { ...SETTINGS.pickupWarehouse, contactEmail: 'dispatch@habbit.local', missingContact: [] } })
+        ? json(200, {
+            ...SETTINGS,
+            pickupWarehouse: {
+              ...SETTINGS.pickupWarehouse,
+              contactEmail: 'dispatch@habbit.local',
+              missingContact: [],
+            },
+          })
         : undefined
     )
     render(<ShippingSettingsPage />, '/shipping/settings', '/shipping/settings')
@@ -796,7 +1045,11 @@ describe('shipping settings', () => {
 describe('the warehouse form', () => {
   it('checks the contact email and sends the three contacts on an edit', async () => {
     const user = userEvent.setup()
-    serve(ALL, (call) => (call.method === 'PUT' ? json(200, { ...WAREHOUSE, contactEmail: 'dispatch@habbit.local' }) : undefined))
+    serve(ALL, (call) =>
+      call.method === 'PUT'
+        ? json(200, { ...WAREHOUSE, contactEmail: 'dispatch@habbit.local' })
+        : undefined
+    )
     rtlRender(
       <QueryClientProvider client={new QueryClient()}>
         <WarehouseFormDialog open onOpenChange={() => {}} warehouse={WAREHOUSE as never} />

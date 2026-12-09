@@ -88,7 +88,9 @@ export function useMoveCategoryMutation() {
   const invalidate = useInvalidateCategories()
   return useMutation({
     mutationFn: ({ id, ...body }: MoveCategoryRequest & { id: string }) =>
-      unwrap<Category>(api.POST('/api/admin/categories/{id}/move', { params: { path: { id } }, body })),
+      unwrap<Category>(
+        api.POST('/api/admin/categories/{id}/move', { params: { path: { id } }, body })
+      ),
     onSuccess: invalidate,
   })
 }

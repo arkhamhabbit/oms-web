@@ -66,10 +66,7 @@ function ProductTransitionMenu({
   const unpublish = useUnpublishProductMutation(product.id!)
   const archive = useArchiveProductMutation(product.id!)
 
-  const transitions = availableProductTransitions(
-    product.status as ProductStatus,
-    !!product.live
-  )
+  const transitions = availableProductTransitions(product.status as ProductStatus, !!product.live)
 
   if (transitions.length === 0) {
     return null
@@ -111,40 +108,40 @@ function ProductTransitionMenu({
 
   return (
     <>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" disabled={!anyAllowed || pending}>
-          {pending ? <Loader2Icon className="animate-spin" /> : null}
-          Actions
-          <ChevronDownIcon className="opacity-50" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {transitions.map(({ action, label }) => (
-          <DropdownMenuItem
-            key={action}
-            disabled={!permissionGranted[action]}
-            onSelect={() => handleSelect(action)}
-          >
-            {label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-    <ConfirmDialog
-      open={confirmArchive}
-      onOpenChange={setConfirmArchive}
-      title="Archive this product"
-      confirmLabel="Archive"
-      destructive
-      pending={pending}
-      onConfirm={() => void run('archive')}
-    >
-      <p>
-        {product.name}: an archived product comes off sale and cannot be edited. It can be restored
-        later, as Active and off sale.
-      </p>
-    </ConfirmDialog>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" disabled={!anyAllowed || pending}>
+            {pending ? <Loader2Icon className="animate-spin" /> : null}
+            Actions
+            <ChevronDownIcon className="opacity-50" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {transitions.map(({ action, label }) => (
+            <DropdownMenuItem
+              key={action}
+              disabled={!permissionGranted[action]}
+              onSelect={() => handleSelect(action)}
+            >
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConfirmDialog
+        open={confirmArchive}
+        onOpenChange={setConfirmArchive}
+        title="Archive this product"
+        confirmLabel="Archive"
+        destructive
+        pending={pending}
+        onConfirm={() => void run('archive')}
+      >
+        <p>
+          {product.name}: an archived product comes off sale and cannot be edited. It can be
+          restored later, as Active and off sale.
+        </p>
+      </ConfirmDialog>
     </>
   )
 }

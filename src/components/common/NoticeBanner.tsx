@@ -18,11 +18,7 @@ export interface Notice {
  * branched on by **code** (D2.24), never by message, and gets one standard sentence naming what
  * moved — `subject` is "This user", "This draft", ….
  */
-export function noticeFromError(
-  error: unknown,
-  subject: string,
-  labels?: FieldLabels
-): Notice {
+export function noticeFromError(error: unknown, subject: string, labels?: FieldLabels): Notice {
   if (isVersionConflict(error)) {
     return {
       text: `${subject} was changed by someone else — reload to see the latest, then try again.`,

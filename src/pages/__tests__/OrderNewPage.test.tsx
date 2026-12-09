@@ -15,7 +15,12 @@ const SLOW = { timeout: 4000 }
 
 const ACTIVE = { id: 'm-1', name: 'Asha Rao', mobile: '+919999900001', status: 'ACTIVE' }
 const WAITLIST = { id: 'm-2', name: 'Asha Waitlist', mobile: '+919999900002', status: 'INVITED' }
-const SUSPENDED = { id: 'm-3', name: 'Asha Suspended', mobile: '+919999900003', status: 'SUSPENDED' }
+const SUSPENDED = {
+  id: 'm-3',
+  name: 'Asha Suspended',
+  mobile: '+919999900003',
+  status: 'SUSPENDED',
+}
 
 const ADDRESSES = [
   {
@@ -112,7 +117,9 @@ function install(extra?: Handler, permissions = ['orders.read', 'orders.create']
 
 function renderPage() {
   return rtlRender(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MemoryRouter initialEntries={['/orders/new']}>
         <BreadcrumbProvider>
           <Routes>
@@ -250,7 +257,9 @@ describe('basket and quote', () => {
     expect(await within(line).findByText('TEE-M has only 0 left in stock.')).toBeInTheDocument()
     expect(within(line).getByText('Out of stock')).toBeInTheDocument()
     const panel = screen.getByRole('region', { name: 'Quote' })
-    expect(within(panel).getByText('This member’s delivery pincode is not served.')).toBeInTheDocument()
+    expect(
+      within(panel).getByText('This member’s delivery pincode is not served.')
+    ).toBeInTheDocument()
     expect(within(panel).queryByText('TEE-M has only 0 left in stock.')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled()
   })
@@ -329,10 +338,15 @@ describe('delivery', { timeout: 20000 }, () => {
     await user.clear(screen.getByLabelText('City'))
     await user.type(screen.getByLabelText('City'), 'Rohini')
     await waitFor(
-      () => expect((quoteCalls().at(-1)?.body as { address: { city: string } }).address.city).toBe('Rohini'),
+      () =>
+        expect((quoteCalls().at(-1)?.body as { address: { city: string } }).address.city).toBe(
+          'Rohini'
+        ),
       SLOW
     )
-    expect((quoteCalls().at(-1)?.body as { address: { state: string } }).address.state).toBe('Delhi')
+    expect((quoteCalls().at(-1)?.body as { address: { state: string } }).address.state).toBe(
+      'Delhi'
+    )
   })
 
   it('a PIN code the directory does not have leaves city and state empty; nothing is quoted until both are typed', async () => {
@@ -393,7 +407,13 @@ describe('delivery', { timeout: 20000 }, () => {
       call.url.pathname === '/api/admin/users/m-1/addresses'
         ? json(200, [
             { ...ADDRESSES[0], city: 'North West Delhi', state: 'Delhi' },
-            { id: 'a-2', label: 'Old flat', line1: '9 Old Road', pincode: '400069', deliveryMobile: '+919999900001' },
+            {
+              id: 'a-2',
+              label: 'Old flat',
+              line1: '9 Old Road',
+              pincode: '400069',
+              deliveryMobile: '+919999900001',
+            },
           ])
         : undefined
     )
@@ -401,7 +421,9 @@ describe('delivery', { timeout: 20000 }, () => {
     renderPage()
     await chooseMember(user)
     const withPlace = (await screen.findByRole('radio', { name: /Delhi Test/ })).closest('label')
-    expect(withPlace).toHaveTextContent('12 Test Street, Mukherjee Nagar, North West Delhi, Delhi 110009')
+    expect(withPlace).toHaveTextContent(
+      '12 Test Street, Mukherjee Nagar, North West Delhi, Delhi 110009'
+    )
     expect(withPlace).not.toHaveTextContent('No city or state on this address')
     const without = screen.getByRole('radio', { name: /Old flat/ }).closest('label')
     expect(without).toHaveTextContent('9 Old Road 400069')
@@ -419,7 +441,9 @@ describe('delivery', { timeout: 20000 }, () => {
     await chooseMember(user)
     await addTee(user)
     await chooseAddress(user)
-    expect(await screen.findByTestId('quote-validity', {}, SLOW)).toHaveTextContent('Link valid for 24 hours')
+    expect(await screen.findByTestId('quote-validity', {}, SLOW)).toHaveTextContent(
+      'Link valid for 24 hours'
+    )
   })
 
   it('does not ask for a quote while the delivery mobile is not an Indian mobile', async () => {
@@ -431,7 +455,9 @@ describe('delivery', { timeout: 20000 }, () => {
     await chooseAddress(user)
     await waitFor(() => expect(quoteCalls()).toHaveLength(1), SLOW)
     await user.type(screen.getByLabelText('Delivery mobile (optional)'), '12345')
-    expect(await screen.findByText('Enter a 10-digit Indian mobile number (+91).')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Enter a 10-digit Indian mobile number (+91).')
+    ).toBeInTheDocument()
     await new Promise((r) => setTimeout(r, 600))
     expect(quoteCalls()).toHaveLength(1)
   })
@@ -495,7 +521,11 @@ describe('place', () => {
         return json(200, quote(quoteNo === 1 ? {} : { payableMinor: 89700 }))
       }
       if (call.method === 'POST' && call.url.pathname === '/api/admin/orders') {
-        return refusal(422, 'BUSINESS_RULE_VIOLATION', 'The price changed to ₹897.00. Check the quote and place again.')
+        return refusal(
+          422,
+          'BUSINESS_RULE_VIOLATION',
+          'The price changed to ₹897.00. Check the quote and place again.'
+        )
       }
       return undefined
     })

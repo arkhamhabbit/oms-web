@@ -9,7 +9,10 @@ export function addressLine(a: {
   state?: string | null
   pincode?: string | null
 }): string {
-  const head = [a.line1, a.landmark, a.city, a.state].map((p) => p?.trim()).filter(Boolean).join(', ')
+  const head = [a.line1, a.landmark, a.city, a.state]
+    .map((p) => p?.trim())
+    .filter(Boolean)
+    .join(', ')
   return [head, a.pincode?.trim()].filter(Boolean).join(' ')
 }
 

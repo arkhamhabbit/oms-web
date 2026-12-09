@@ -114,7 +114,11 @@ function NewVariantDialog({
               signature logic here. */}
         </div>
         <DialogFooter>
-          <Button type="button" disabled={!skuCode || !allPicked || createVariant.isPending} onClick={submit}>
+          <Button
+            type="button"
+            disabled={!skuCode || !allPicked || createVariant.isPending}
+            onClick={submit}
+          >
             Create
           </Button>
         </DialogFooter>
@@ -249,7 +253,10 @@ function VariantsTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-end">
-        <Button disabled={!canWrite || options.length === 0} onClick={() => setNewVariantOpen(true)}>
+        <Button
+          disabled={!canWrite || options.length === 0}
+          onClick={() => setNewVariantOpen(true)}
+        >
           <PlusIcon /> New variant
         </Button>
       </div>

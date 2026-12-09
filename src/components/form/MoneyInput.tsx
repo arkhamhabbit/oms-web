@@ -4,8 +4,10 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { majorStringToMinor, minorToMajorString } from '@/lib/money'
 
-export interface MoneyInputProps
-  extends Omit<React.ComponentProps<'input'>, 'value' | 'onChange' | 'type'> {
+export interface MoneyInputProps extends Omit<
+  React.ComponentProps<'input'>,
+  'value' | 'onChange' | 'type'
+> {
   /** Amount in minor units (paise) — D3.2. Null while the field is empty or invalid. */
   valueMinor: number | null
   onValueMinorChange: (amountMinor: number | null) => void

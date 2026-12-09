@@ -26,9 +26,7 @@ async function countFor(key: DashboardCardKey): Promise<number> {
       const counts = await Promise.all(
         OPEN_ORDER_STATUSES.map((status) =>
           total(
-            unwrap(
-              api.GET('/api/admin/orders', { params: { query: { pageable: ONE, status } } })
-            )
+            unwrap(api.GET('/api/admin/orders', { params: { query: { pageable: ONE, status } } }))
           )
         )
       )

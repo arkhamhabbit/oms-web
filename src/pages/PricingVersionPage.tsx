@@ -43,7 +43,6 @@ const EFFECTIVE_VERB: Partial<Record<PricingVersionState, string>> = {
   WITHDRAWN: 'Was scheduled for',
 }
 
-
 function BackLink() {
   return (
     <Link
@@ -577,8 +576,8 @@ function LifecycleActions({
         onConfirm={runWithdraw}
       >
         <p>
-          {version.name} was due to take effect {formatDateTime(version.effectiveFrom)}. Withdrawing it
-          is final: it will never take effect, and the version in effect now is untouched. It has
+          {version.name} was due to take effect {formatDateTime(version.effectiveFrom)}. Withdrawing
+          it is final: it will never take effect, and the version in effect now is untouched. It has
           priced no orders, so nothing is lost.
         </p>
       </ConfirmDialog>

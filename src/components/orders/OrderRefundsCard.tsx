@@ -66,7 +66,10 @@ function RefundHistory({ rows }: { rows: OrderRefund[] }) {
     return <p className="text-sm text-muted-foreground">No refund has been attempted yet.</p>
   }
   return (
-    <Table aria-label="Refund history" className="text-xs [&_td]:px-2 [&_td]:whitespace-normal [&_th]:px-2">
+    <Table
+      aria-label="Refund history"
+      className="text-xs [&_td]:px-2 [&_td]:whitespace-normal [&_th]:px-2"
+    >
       <TableHeader>
         <TableRow>
           <TableHead>When / who</TableHead>

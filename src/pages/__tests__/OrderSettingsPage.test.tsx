@@ -105,7 +105,9 @@ describe('order settings payment link validity', () => {
     const field = await screen.findByLabelText('Payment link validity (hours)')
     expect(field).toHaveValue('24')
     expect(
-      screen.getByText(/How long a payment link on a team-placed order can be paid, and how long its stock is held/)
+      screen.getByText(
+        /How long a payment link on a team-placed order can be paid, and how long its stock is held/
+      )
     ).toBeInTheDocument()
   })
 

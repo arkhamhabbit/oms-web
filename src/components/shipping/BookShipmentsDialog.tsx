@@ -76,7 +76,8 @@ interface Row {
   tracking: string
 }
 
-const intOrUndefined = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined)
+const intOrUndefined = (text: string) =>
+  /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined
 
 function rowProblem(row: Row, manual: boolean): string | undefined {
   const dims = [row.weight, row.length, row.width, row.height]
@@ -232,8 +233,8 @@ function Body({
         <DialogHeader>
           <DialogTitle>{title}: result</DialogTitle>
           <DialogDescription>
-            {result.booked ?? 0} booked, {result.refused ?? 0} refused. Each order books on its
-            own: a refusal never undoes another booking.
+            {result.booked ?? 0} booked, {result.refused ?? 0} refused. Each order books on its own:
+            a refusal never undoes another booking.
           </DialogDescription>
         </DialogHeader>
         <BookingResults results={result.results ?? []} />
@@ -257,7 +258,9 @@ function Body({
             ) : (
               <p role="alert" className="text-destructive">
                 {result.labelsError ??
-                  (result.booked ? 'No label file came back.' : 'Nothing was booked, so there is nothing to print.')}
+                  (result.booked
+                    ? 'No label file came back.'
+                    : 'Nothing was booked, so there is nothing to print.')}
               </p>
             )}
           </div>
@@ -304,15 +307,20 @@ function Body({
       </div>
       {settings.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {isApiError(settings.error) ? settings.error.message : 'The shipping settings could not be read.'}
+          {isApiError(settings.error)
+            ? settings.error.message
+            : 'The shipping settings could not be read.'}
         </p>
       )}
       <p className="text-xs text-muted-foreground">
         What each order would send is read first and nothing is booked yet. A weight or box typed
         below replaces it; left blank, what is shown is sent.
-        {manual && ' A Manual booking needs the carrier and the tracking reference for every order.'}
+        {manual &&
+          ' A Manual booking needs the carrier and the tracking reference for every order.'}
       </p>
-      {preview.isLoading && <p className="text-sm text-muted-foreground">Reading what would be sent…</p>}
+      {preview.isLoading && (
+        <p className="text-sm text-muted-foreground">Reading what would be sent…</p>
+      )}
       {preview.isError && (
         <p role="alert" className="text-sm text-destructive">
           {noticeFromError(preview.error, 'This booking').text}
@@ -340,7 +348,11 @@ function Body({
             const p = previews.get(row.number)
             if (p && !p.bookable) {
               return (
-                <TableRow key={row.orderId} data-testid={`preview-${row.number}`} data-bookable="false">
+                <TableRow
+                  key={row.orderId}
+                  data-testid={`preview-${row.number}`}
+                  data-bookable="false"
+                >
                   <TableCell className="font-mono">{row.number}</TableCell>
                   <TableCell colSpan={manual ? 4 : 2} className="text-sm whitespace-normal">
                     <Badge variant="destructive">Left out</Badge>{' '}
@@ -350,13 +362,19 @@ function Body({
               )
             }
             return (
-              <TableRow key={row.orderId} data-testid={`preview-${row.number}`} data-bookable="true">
+              <TableRow
+                key={row.orderId}
+                data-testid={`preview-${row.number}`}
+                data-bookable="true"
+              >
                 <TableCell className="font-mono">
                   {row.number}
                   {p && (
                     <p className="mt-1 max-w-56 font-sans text-xs whitespace-normal text-muted-foreground">
                       {providerLabel(p.providerCode)}
-                      {p.pickupWarehouse ? ` · from ${p.pickupWarehouse.code}` : ' · no pickup warehouse'}
+                      {p.pickupWarehouse
+                        ? ` · from ${p.pickupWarehouse.code}`
+                        : ' · no pickup warehouse'}
                     </p>
                   )}
                   {p && (
@@ -408,7 +426,8 @@ function Body({
                   </div>
                   {p && (
                     <p className="mt-1 text-xs whitespace-normal text-muted-foreground">
-                      {box(p.lengthMm, p.widthMm, p.heightMm)} {p.boxSource ? SOURCE_LABEL[p.boxSource] : ''}
+                      {box(p.lengthMm, p.widthMm, p.heightMm)}{' '}
+                      {p.boxSource ? SOURCE_LABEL[p.boxSource] : ''}
                     </p>
                   )}
                 </TableCell>
@@ -475,7 +494,11 @@ function BookingResults({ results }: { results: BookingResult[] }) {
           return (
             <TableRow key={r.orderId} data-outcome={r.outcome}>
               <TableCell className="font-mono">
-                {r.orderNumber ? <Link to={`/orders/${r.orderId}`}>{r.orderNumber}</Link> : r.orderId}
+                {r.orderNumber ? (
+                  <Link to={`/orders/${r.orderId}`}>{r.orderNumber}</Link>
+                ) : (
+                  r.orderId
+                )}
               </TableCell>
               <TableCell>
                 {r.outcome === 'BOOKED' ? (

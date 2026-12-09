@@ -27,7 +27,6 @@ import { formatDateTime } from '@/lib/dates'
 
 const PAGE_SIZE = 20
 
-
 function PricingPage() {
   useBreadcrumb([{ label: 'Pricing' }])
   const navigate = useNavigate()
@@ -57,7 +56,11 @@ function PricingPage() {
       cell: ({ row }) => formatDateTime(row.original.effectiveFrom) || '—',
     },
     { id: 'priceCount', header: 'Prices set', cell: ({ row }) => row.original.priceCount ?? 0 },
-    { id: 'updatedAt', header: 'Updated', cell: ({ row }) => formatDateTime(row.original.updatedAt) },
+    {
+      id: 'updatedAt',
+      header: 'Updated',
+      cell: ({ row }) => formatDateTime(row.original.updatedAt),
+    },
   ]
 
   return (

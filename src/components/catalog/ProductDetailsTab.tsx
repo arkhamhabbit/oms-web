@@ -14,7 +14,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { ProductCategoryPicker } from '@/components/catalog/ProductCategoryPicker'
 import { ApiClientError, applyApiErrorToForm, toastApiError } from '@/lib/api-error'
 import { slugify } from '@/lib/slug'

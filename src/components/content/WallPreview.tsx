@@ -86,8 +86,8 @@ function WallPreview({ blocks, variantId }: WallPreviewProps) {
       {unpublished > 0 && (
         <p className="text-xs text-muted-foreground">
           {unpublished === 1 ? '1 block has' : `${unpublished} blocks have`} no slides and{' '}
-          {unpublished === 1 ? 'is' : 'are'} not published, so {unpublished === 1 ? 'it is' : 'they are'}{' '}
-          left out here.
+          {unpublished === 1 ? 'is' : 'are'} not published, so{' '}
+          {unpublished === 1 ? 'it is' : 'they are'} left out here.
         </p>
       )}
     </div>

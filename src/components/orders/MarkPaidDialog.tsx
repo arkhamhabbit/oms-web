@@ -20,7 +20,12 @@ import { majorStringToMinor, minorToMajorString } from '@/lib/money'
 import { markPaidProblems } from '@/lib/orders'
 import { fieldMessage, toRefusal, type Refusal } from '@/lib/refusal'
 
-export const MARK_PAID_METHODS: ManualPaymentMethod[] = ['UPI', 'BANK_TRANSFER', 'CARD_OFFLINE', 'OTHER']
+export const MARK_PAID_METHODS: ManualPaymentMethod[] = [
+  'UPI',
+  'BANK_TRANSFER',
+  'CARD_OFFLINE',
+  'OTHER',
+]
 
 export const MARK_PAID_WARNING =
   'This confirms the order without a gateway payment. It will be refunded outside Razorpay.'
@@ -173,7 +178,10 @@ function MarkPaidDialog({
           <Input id="paid-note" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
       </div>
-      <p role="note" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-foreground">
+      <p
+        role="note"
+        className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-foreground"
+      >
         {MARK_PAID_WARNING}
       </p>
       <RefusalText refusal={refusal} knownFields={known} labels={MARK_PAID_LABELS} />

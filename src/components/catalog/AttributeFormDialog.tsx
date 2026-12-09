@@ -43,7 +43,11 @@ import {
   useUpdateAttributeMutation,
   type Attribute,
 } from '@/api/attributes'
-import { ATTRIBUTE_APPLIES_TO_LABEL, ATTRIBUTE_DATA_TYPE_LABEL, ATTRIBUTE_KIND_LABEL } from '@/lib/labels'
+import {
+  ATTRIBUTE_APPLIES_TO_LABEL,
+  ATTRIBUTE_DATA_TYPE_LABEL,
+  ATTRIBUTE_KIND_LABEL,
+} from '@/lib/labels'
 
 const NONE = '__none__'
 

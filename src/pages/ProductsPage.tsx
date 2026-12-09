@@ -25,7 +25,14 @@ import {
   type ProductAudience,
   type ProductStatus,
 } from '@/api/products'
-import { ANY_AUDIENCE, ANY_STATUS, ANY_VISIBILITY, CATALOG_STATUS_LABEL, PRODUCT_AUDIENCE_LABEL, labelOf } from '@/lib/labels'
+import {
+  ANY_AUDIENCE,
+  ANY_STATUS,
+  ANY_VISIBILITY,
+  CATALOG_STATUS_LABEL,
+  PRODUCT_AUDIENCE_LABEL,
+  labelOf,
+} from '@/lib/labels'
 
 const PAGE_SIZE = 20
 const STATUS_OPTIONS: ProductStatus[] = ['DRAFT', 'IN_REVIEW', 'ACTIVE', 'ARCHIVED']

@@ -58,7 +58,11 @@ describe('dashboard cards', () => {
       }
       if (path === '/api/admin/orders') {
         // each open status reports its own total; the card adds them
-        return page({ CONFIRMED: 3, PACKED: 1, SHIPPED: 2, OUT_FOR_DELIVERY: 0 }[call.url.searchParams.get('status') ?? ''] ?? 0)
+        return page(
+          { CONFIRMED: 3, PACKED: 1, SHIPPED: 2, OUT_FOR_DELIVERY: 0 }[
+            call.url.searchParams.get('status') ?? ''
+          ] ?? 0
+        )
       }
       return page(COUNTS[path] ?? 0)
     })

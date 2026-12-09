@@ -62,7 +62,11 @@ function ShippingLogPage() {
 
   const columns: ColumnDef<ShippingCallSummary, unknown>[] = [
     { id: 'time', header: 'Time', cell: ({ row }) => formatDateTime(row.original.createdAt) },
-    { id: 'provider', header: 'Provider', cell: ({ row }) => providerLabel(row.original.providerCode) },
+    {
+      id: 'provider',
+      header: 'Provider',
+      cell: ({ row }) => providerLabel(row.original.providerCode),
+    },
     {
       id: 'action',
       header: 'Action',
@@ -89,19 +93,29 @@ function ShippingLogPage() {
           '—'
         ),
     },
-    { id: 'awb', header: 'AWB', cell: ({ row }) => <span className="font-mono">{row.original.awb ?? '—'}</span> },
+    {
+      id: 'awb',
+      header: 'AWB',
+      cell: ({ row }) => <span className="font-mono">{row.original.awb ?? '—'}</span>,
+    },
     { id: 'http', header: 'HTTP', cell: ({ row }) => row.original.httpStatus ?? '—' },
     {
       id: 'latency',
       header: 'Latency',
       cell: ({ row }) => (row.original.latencyMs == null ? '—' : `${row.original.latencyMs} ms`),
     },
-    { id: 'result', header: 'Result', cell: ({ row }) => <SuccessChip success={row.original.success} /> },
+    {
+      id: 'result',
+      header: 'Result',
+      cell: ({ row }) => <SuccessChip success={row.original.success} />,
+    },
     {
       id: 'sentence',
       header: 'Sentence',
       cell: ({ row }) => (
-        <span className="line-clamp-2 max-w-80 whitespace-normal">{row.original.sentence ?? ''}</span>
+        <span className="line-clamp-2 max-w-80 whitespace-normal">
+          {row.original.sentence ?? ''}
+        </span>
       ),
     },
   ]
@@ -176,11 +190,23 @@ function ShippingLogPage() {
         />
         <label className="grid gap-1 text-xs text-muted-foreground">
           From
-          <Input type="date" aria-label="From" value={fromDate} onChange={(e) => filter(setFromDate)(e.target.value)} className="w-40" />
+          <Input
+            type="date"
+            aria-label="From"
+            value={fromDate}
+            onChange={(e) => filter(setFromDate)(e.target.value)}
+            className="w-40"
+          />
         </label>
         <label className="grid gap-1 text-xs text-muted-foreground">
           To (inclusive)
-          <Input type="date" aria-label="To" value={toDate} onChange={(e) => filter(setToDate)(e.target.value)} className="w-40" />
+          <Input
+            type="date"
+            aria-label="To"
+            value={toDate}
+            onChange={(e) => filter(setToDate)(e.target.value)}
+            className="w-40"
+          />
         </label>
       </div>
 

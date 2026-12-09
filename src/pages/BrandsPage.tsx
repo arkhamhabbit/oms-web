@@ -5,7 +5,13 @@ import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { DataTable } from '@/components/data-table/DataTable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { CatalogStatusBadges } from '@/components/catalog/CatalogStatusBadges'
 import { RestoreButton } from '@/components/catalog/RestoreButton'
 import { TransitionMenu } from '@/components/catalog/TransitionMenu'
@@ -96,7 +102,10 @@ function BrandsPage() {
       id: 'status',
       header: 'Status',
       cell: ({ row }) => (
-        <CatalogStatusBadges status={row.original.status as CatalogStatus} live={!!row.original.live} />
+        <CatalogStatusBadges
+          status={row.original.status as CatalogStatus}
+          live={!!row.original.live}
+        />
       ),
     },
     { accessorKey: 'displayOrder', header: 'Order' },

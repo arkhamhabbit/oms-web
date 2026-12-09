@@ -96,7 +96,15 @@ const EXCESS_ORDER: OrderDetail = {
   status: 'CONFIRMED',
   paymentLinks: [{ ...LIVE, status: 'PAID' }],
   refundState: 'OWED',
-  payment: { id: 'pay-1', gateway: 'RAZORPAY', status: 'CAPTURED', role: 'PRIMARY', amountMinor: 84800, gatewayPaymentId: 'pay_MAIN', gatewayStatus: 'CAPTURED' },
+  payment: {
+    id: 'pay-1',
+    gateway: 'RAZORPAY',
+    status: 'CAPTURED',
+    role: 'PRIMARY',
+    amountMinor: 84800,
+    gatewayPaymentId: 'pay_MAIN',
+    gatewayStatus: 'CAPTURED',
+  },
   excessPayments: [
     {
       id: 'x-1',
@@ -126,7 +134,9 @@ function renderOrder(order: OrderDetail, permissions: string[]) {
     return json(200, order)
   })
   return rtlRender(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MemoryRouter initialEntries={['/orders/o-2']}>
         <BreadcrumbProvider>
           <Routes>
@@ -171,13 +181,17 @@ describe('lib', () => {
     expect(manualRefundLeftMinor(MANUAL_PAID)).toBe(84800)
     const part = {
       ...MANUAL_PAID,
-      refunds: [{ id: 'r', method: 'MANUAL' as const, outcome: 'SETTLED' as const, amountMinor: 30000 }],
+      refunds: [
+        { id: 'r', method: 'MANUAL' as const, outcome: 'SETTLED' as const, amountMinor: 30000 },
+      ],
     }
     expect(manualRefundLeftMinor(part)).toBe(54800)
     expect(canRecordRefund(part)).toBe(true)
     const all = { ...part, refunds: [{ ...part.refunds[0], amountMinor: 84800 }] }
     expect(canRecordRefund(all)).toBe(false)
-    expect(canRecordRefund({ ...MANUAL_PAID, payment: { ...MANUAL_PAID.payment, gateway: 'RAZORPAY' } })).toBe(false)
+    expect(
+      canRecordRefund({ ...MANUAL_PAID, payment: { ...MANUAL_PAID.payment, gateway: 'RAZORPAY' } })
+    ).toBe(false)
   })
 
   it('shows a manual payment’s reference where a gateway payment id would be', () => {
@@ -193,17 +207,27 @@ describe('lib', () => {
       receivedAt: 'Enter when the payment was received.',
     })
     expect(
-      markPaidProblems({ reference: 'R1', amount: '848.00', receivedAt: '2026-11-21T10:30:00Z', now })
-        .receivedAt
+      markPaidProblems({
+        reference: 'R1',
+        amount: '848.00',
+        receivedAt: '2026-11-21T10:30:00Z',
+        now,
+      }).receivedAt
     ).toMatch(/future/)
-    expect(markPaidProblems({ reference: 'R1', amount: '848', receivedAt: '2026-11-21T09:00:00Z', now })).toEqual({})
+    expect(
+      markPaidProblems({ reference: 'R1', amount: '848', receivedAt: '2026-11-21T09:00:00Z', now })
+    ).toEqual({})
   })
 
   it('leaves the owed refund of an excess payment to its own row, and Razorpay off for a manual payment', () => {
     const gate = refundGate(EXCESS_ORDER)
     expect(gate.excessOnly).toBe(true)
     expect(gate.canSettle).toBe(false)
-    const manualOwed = { ...MANUAL_PAID, refundState: 'OWED' as const, payment: { ...MANUAL_PAID.payment, status: 'REFUND_PENDING' as const } }
+    const manualOwed = {
+      ...MANUAL_PAID,
+      refundState: 'OWED' as const,
+      payment: { ...MANUAL_PAID.payment, status: 'REFUND_PENDING' as const },
+    }
     expect(refundGate(manualOwed).canGateway).toBe(false)
     expect(refundGate(manualOwed).gatewayReason).toMatch(/Record the refund/)
   })
@@ -212,9 +236,15 @@ describe('lib', () => {
 describe('placed by the team', () => {
   it('tags the order with who placed it and shows a typed address with no book link', async () => {
     renderOrder(PENDING, ALL)
-    expect(await screen.findByTestId('placed-by-team')).toHaveTextContent('Placed by the team · Super Admin')
-    expect(screen.getByText('2 Test Street, Mukherjee Nagar, North West Delhi, Delhi 110009')).toBeInTheDocument()
-    expect(screen.getByText(/Typed for this order; not in the member’s address book/)).toBeInTheDocument()
+    expect(await screen.findByTestId('placed-by-team')).toHaveTextContent(
+      'Placed by the team · Super Admin'
+    )
+    expect(
+      screen.getByText('2 Test Street, Mukherjee Nagar, North West Delhi, Delhi 110009')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/Typed for this order; not in the member’s address book/)
+    ).toBeInTheDocument()
   })
 
   it('does not tag an app order', async () => {
@@ -228,13 +258,17 @@ describe('placed by the team', () => {
 describe('payment link panel', () => {
   it('shows the live link with Copy, status, a countdown, whether it was texted, and earlier links collapsed', async () => {
     renderOrder(PENDING, ALL)
-    const panel = (await screen.findByText('Payment link')).closest('[id="payment-link"]') as HTMLElement
+    const panel = (await screen.findByText('Payment link')).closest(
+      '[id="payment-link"]'
+    ) as HTMLElement
     expect(within(panel).getByText('https://rzp.io/rzp/AbC123')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: 'Copy payment link' })).toBeInTheDocument()
     expect(within(panel).getByText('Live')).toBeInTheDocument()
     expect(within(panel).getByTestId('link-countdown')).toHaveTextContent(/^5 h \d+ min$/)
     expect(within(panel).getByText('No — shared by the team')).toBeInTheDocument()
-    const earlier = within(panel).getByText(/Earlier links \(1\)/).closest('details') as HTMLDetailsElement
+    const earlier = within(panel)
+      .getByText(/Earlier links \(1\)/)
+      .closest('details') as HTMLDetailsElement
     expect(earlier.open).toBe(false)
     // A live link leaves no room for a second one.
     expect(within(panel).queryByRole('button', { name: 'Issue new link' })).not.toBeInTheDocument()
@@ -245,16 +279,27 @@ describe('payment link panel', () => {
       {
         ...PENDING,
         paymentLinks: [
-          { ...LIVE, cancelRequestedAt: '2026-11-21T09:00:00Z', lastCancelError: 'Razorpay refused the cancel.' },
+          {
+            ...LIVE,
+            cancelRequestedAt: '2026-11-21T09:00:00Z',
+            lastCancelError: 'Razorpay refused the cancel.',
+          },
         ],
       },
       ALL
     )
-    expect(await screen.findByText(/Cancelling this link at Razorpay failed: Razorpay refused the cancel\./)).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        /Cancelling this link at Razorpay failed: Razorpay refused the cancel\./
+      )
+    ).toBeInTheDocument()
   })
 
   it('shows a cancel at the gateway that is still waiting', async () => {
-    renderOrder({ ...PENDING, paymentLinks: [{ ...LIVE, cancelRequestedAt: '2026-11-21T09:00:00Z' }] }, ALL)
+    renderOrder(
+      { ...PENDING, paymentLinks: [{ ...LIVE, cancelRequestedAt: '2026-11-21T09:00:00Z' }] },
+      ALL
+    )
     expect(await screen.findByText(/Cancelling at Razorpay requested/)).toBeInTheDocument()
   })
 
@@ -278,7 +323,11 @@ describe('payment link panel', () => {
         return profile(ALL)
       }
       if (call.method === 'POST') {
-        return refusal(422, 'BUSINESS_RULE_VIOLATION', 'There is not enough stock left to hold this order again.')
+        return refusal(
+          422,
+          'BUSINESS_RULE_VIOLATION',
+          'There is not enough stock left to hold this order again.'
+        )
       }
       return json(200, { ...PENDING, paymentLinks: [OLD] })
     })
@@ -291,7 +340,9 @@ describe('payment link panel', () => {
 
   it('keeps a paid, expired or cancelled link visible after the order is confirmed', async () => {
     renderOrder(MANUAL_PAID, ALL)
-    const panel = (await screen.findByText('Payment link')).closest('[id="payment-link"]') as HTMLElement
+    const panel = (await screen.findByText('Payment link')).closest(
+      '[id="payment-link"]'
+    ) as HTMLElement
     expect(within(panel).getByText('Cancelled')).toBeInTheDocument()
     expect(within(panel).queryByRole('button', { name: 'Mark as paid' })).not.toBeInTheDocument()
   })
@@ -300,7 +351,8 @@ describe('payment link panel', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     renderOrder(PENDING, ALL)
     await screen.findByText('Payment link')
-    const reads = () => calls.filter((c) => c.method === 'GET' && c.url.pathname === '/api/admin/orders/o-2').length
+    const reads = () =>
+      calls.filter((c) => c.method === 'GET' && c.url.pathname === '/api/admin/orders/o-2').length
     const before = reads()
     await vi.advanceTimersByTimeAsync(15_500)
     await waitFor(() => expect(reads()).toBeGreaterThan(before))
@@ -350,7 +402,9 @@ describe('Mark as paid', () => {
       amountMinor: 84800,
       note: 'cheque cleared',
     })
-    expect(Date.parse((call.body as { receivedAt: string }).receivedAt)).toBeLessThanOrEqual(Date.now())
+    expect(Date.parse((call.body as { receivedAt: string }).receivedAt)).toBeLessThanOrEqual(
+      Date.now()
+    )
   })
 
   it('shows the server’s sentence when the amount does not match, beside the amount', async () => {
@@ -373,7 +427,9 @@ describe('Mark as paid', () => {
     await user.clear(within(dialog).getByLabelText('Amount received (₹)'))
     await user.type(within(dialog).getByLabelText('Amount received (₹)'), '800')
     await user.click(within(dialog).getByRole('button', { name: 'Mark as paid' }))
-    expect(await within(dialog).findByText('The amount must equal the payable, ₹848.00.')).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('The amount must equal the payable, ₹848.00.')
+    ).toBeInTheDocument()
   })
 })
 
@@ -408,7 +464,9 @@ describe('Record refund', () => {
     await user.clear(amount)
     await user.type(amount, '900')
     await user.click(within(dialog).getByRole('button', { name: 'Record refund' }))
-    expect(within(dialog).getByText(/The most that can be recorded is ₹848\.00/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/The most that can be recorded is ₹848\.00/)
+    ).toBeInTheDocument()
     await user.clear(amount)
     await user.type(amount, '0')
     await user.click(within(dialog).getByRole('button', { name: 'Record refund' }))
@@ -484,7 +542,9 @@ describe('orders list', () => {
       return json(200, {})
     })
     return rtlRender(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <MemoryRouter initialEntries={['/orders']}>
           <BreadcrumbProvider>
             <Routes>
@@ -532,6 +592,9 @@ describe('orders list', () => {
     expect(screen.queryByRole('link', { name: /New order/ })).not.toBeInTheDocument()
     unmount()
     renderList(['orders.read', 'orders.create'])
-    expect(await screen.findByRole('link', { name: /New order/ })).toHaveAttribute('href', '/orders/new')
+    expect(await screen.findByRole('link', { name: /New order/ })).toHaveAttribute(
+      'href',
+      '/orders/new'
+    )
   })
 })

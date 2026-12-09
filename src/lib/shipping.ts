@@ -116,7 +116,8 @@ export function selectionBlocked(selection: Selection, id: string): boolean {
 
 // --- presets on the orders list ----------------------------------------------------------------
 
-export type ShippingPreset = 'TO_SHIP' | 'BOOKING_FAILED' | 'NOT_PRINTED' | 'IN_TRANSIT' | 'PROBLEMS'
+export type ShippingPreset =
+  'TO_SHIP' | 'BOOKING_FAILED' | 'NOT_PRINTED' | 'IN_TRANSIT' | 'PROBLEMS'
 
 export interface PresetFilter {
   shipmentState?: ShipmentState[]

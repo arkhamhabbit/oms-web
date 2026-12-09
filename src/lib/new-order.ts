@@ -38,7 +38,8 @@ export const EMPTY_DELIVERY: DeliveryDraft = {
   mobile: '',
 }
 
-export const TYPED_ADDRESS_NOTE = "Used for this order only; not saved to the member's address book."
+export const TYPED_ADDRESS_NOTE =
+  "Used for this order only; not saved to the member's address book."
 
 /** What is wrong with the delivery draft, in words, by field; empty when it can be quoted. */
 export function deliveryProblems(d: DeliveryDraft): {
@@ -48,7 +49,13 @@ export function deliveryProblems(d: DeliveryDraft): {
   place?: string
   mobile?: string
 } {
-  const out: { address?: string; line1?: string; pincode?: string; place?: string; mobile?: string } = {}
+  const out: {
+    address?: string
+    line1?: string
+    pincode?: string
+    place?: string
+    mobile?: string
+  } = {}
   if (d.mode === 'book') {
     if (!d.addressId) {
       out.address = 'Choose one of the member’s addresses, or type one.'
@@ -112,7 +119,11 @@ export function addToBasket(lines: BasketLine[], add: Omit<BasketLine, 'quantity
   return setQuantity(lines, add.variantId, existing.quantity + 1)
 }
 
-export function setQuantity(lines: BasketLine[], variantId: string, quantity: number): BasketLine[] {
+export function setQuantity(
+  lines: BasketLine[],
+  variantId: string,
+  quantity: number
+): BasketLine[] {
   if (quantity < 1) {
     return lines.filter((l) => l.variantId !== variantId)
   }

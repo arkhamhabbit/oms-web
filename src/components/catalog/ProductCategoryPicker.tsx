@@ -32,7 +32,11 @@ export function visibleCategoryOptions(
     if (isActiveStatus(option.node) || selected.has(option.id)) {
       return true
     }
-    for (let next = index + 1; next < options.length && options[next].depth > option.depth; next++) {
+    for (
+      let next = index + 1;
+      next < options.length && options[next].depth > option.depth;
+      next++
+    ) {
       if (isActiveStatus(options[next].node) || selected.has(options[next].id)) {
         return true
       }

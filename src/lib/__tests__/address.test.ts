@@ -16,9 +16,15 @@ describe('addressLine', () => {
   })
 
   it('leaves out what is not served and never guesses', () => {
-    expect(addressLine({ line1: '12 Test Street', landmark: null, city: null, state: null, pincode: '110009' })).toBe(
-      '12 Test Street 110009'
-    )
+    expect(
+      addressLine({
+        line1: '12 Test Street',
+        landmark: null,
+        city: null,
+        state: null,
+        pincode: '110009',
+      })
+    ).toBe('12 Test Street 110009')
     expect(addressLine({ line1: '12 Test Street', city: 'Delhi', pincode: '110009' })).toBe(
       '12 Test Street, Delhi 110009'
     )

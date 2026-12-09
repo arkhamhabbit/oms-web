@@ -46,8 +46,8 @@ it seeds a Super Admin in `INVITED` state with no password and logs a one-time
 
 ### Environment variables
 
-| Variable | Purpose | Default if unset |
-|---|---|---|
+| Variable            | Purpose                   | Default if unset        |
+| ------------------- | ------------------------- | ----------------------- |
 | `VITE_API_BASE_URL` | Where OMS Core is running | `http://localhost:8080` |
 
 Those two apply to `npm run dev` only. The container reads `OMS_API_BASE_URL` and `MEDIA_ORIGIN` when it starts (one image for any server; see `deploy/oms-web.env.example`).
@@ -111,7 +111,7 @@ src/
 - **CSRF**: every non-GET request carries `X-OMS-Csrf: 1` (D2.18), added by a client
   middleware in `api/client.ts` — no screen has to remember this itself.
 - **401 handling**: any 401 from the API clears the whole TanStack Query cache and redirects
-  to `/login` — *except* from `/auth/login` and `/profile/change-password`, where a 401
+  to `/login` — _except_ from `/auth/login` and `/profile/change-password`, where a 401
   means "that credential was wrong" (a normal, inline-handleable form outcome), not "the
   session died". Getting this distinction wrong was caught during manual verification: an
   earlier version bounced a member straight back out of the change-password form on a typo,
@@ -139,7 +139,7 @@ build time — that file is the committed contract) and writes
 `src/api/schema.gen.ts`. **Never hand-edit that file or hand-write a type it already
 describes (D2.15)** — `npm run build` runs `generate:api:check` first and fails if the
 committed contract and the generated file disagree, so a field OMS removes breaks this
-app's *build*, not its production behavior.
+app's _build_, not its production behavior.
 
 ## Where the primitives live, and how to use them
 
@@ -169,7 +169,7 @@ app's *build*, not its production behavior.
 spec), so the choice was between react-arborist and hand-rolling one. react-arborist gives
 virtualized rendering, keyboard navigation, and drag-and-drop reparenting out of the box —
 exactly what the category picker needs for D4.7 (ancestor-gated `LIVE` status) and the
-reparenting requirement. We own the tree *data* and reparenting logic ourselves
+reparenting requirement. We own the tree _data_ and reparenting logic ourselves
 (`reparentTree()`), and only hand react-arborist a node renderer — keeps the actual
 tree-splicing testable as plain functions instead of through the DnD library.
 

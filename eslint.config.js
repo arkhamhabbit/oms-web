@@ -48,7 +48,9 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          paths: [{ name: 'axios', message: 'Use the generated client (src/api/client.ts), not axios.' }],
+          paths: [
+            { name: 'axios', message: 'Use the generated client (src/api/client.ts), not axios.' },
+          ],
         },
       ],
     },

@@ -38,7 +38,9 @@ function VariantRows({
           <Button
             size="sm"
             variant="outline"
-            aria-label={`Add ${productName} ${v.name ?? ''} ${v.skuCode ?? ''}`.replace(/\s+/g, ' ').trim()}
+            aria-label={`Add ${productName} ${v.name ?? ''} ${v.skuCode ?? ''}`
+              .replace(/\s+/g, ' ')
+              .trim()}
             onClick={() =>
               onAdd({
                 variantId: v.id!,
@@ -155,7 +157,9 @@ function BasketBuilder({
                         variant="outline"
                         className="size-8"
                         aria-label={`Fewer ${line.skuCode}`}
-                        onClick={() => onChange(setQuantity(lines, line.variantId, line.quantity - 1))}
+                        onClick={() =>
+                          onChange(setQuantity(lines, line.variantId, line.quantity - 1))
+                        }
                       >
                         <MinusIcon />
                       </Button>
@@ -171,7 +175,9 @@ function BasketBuilder({
                         className="size-8"
                         aria-label={`More ${line.skuCode}`}
                         disabled={line.quantity >= MAX_LINE_QUANTITY}
-                        onClick={() => onChange(setQuantity(lines, line.variantId, line.quantity + 1))}
+                        onClick={() =>
+                          onChange(setQuantity(lines, line.variantId, line.quantity + 1))
+                        }
                       >
                         <PlusIcon />
                       </Button>
@@ -188,8 +194,12 @@ function BasketBuilder({
                   </div>
                   {q && (
                     <div className="text-xs text-muted-foreground" data-testid="line-quote">
-                      {rupees(q.unitPriceMinor)} each at the member’s tier · MRP {rupees(q.unitMrpMinor)}
-                      {(q.lineSavingMinor ?? 0) > 0 ? ` · saves ${rupees(q.lineSavingMinor)}` : ''} ·{' '}
+                      {rupees(q.unitPriceMinor)} each at the member’s tier · MRP{' '}
+                      {rupees(q.unitMrpMinor)}
+                      {(q.lineSavingMinor ?? 0) > 0
+                        ? ` · saves ${rupees(q.lineSavingMinor)}`
+                        : ''}{' '}
+                      ·{' '}
                       <span className={short ? 'font-medium text-destructive' : undefined}>
                         {q.inStock === false ? 'Out of stock' : `${q.available ?? 0} in stock`}
                       </span>

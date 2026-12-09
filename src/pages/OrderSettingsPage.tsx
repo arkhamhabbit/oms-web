@@ -75,7 +75,9 @@ function OrderSettingsPage() {
       id: 'linkValidity',
       header: 'Link validity',
       cell: ({ row }) =>
-        row.original.paymentLinkValidityHours == null ? '' : `${row.original.paymentLinkValidityHours} h`,
+        row.original.paymentLinkValidityHours == null
+          ? ''
+          : `${row.original.paymentLinkValidityHours} h`,
     },
     {
       id: 'cancelUntil',
@@ -162,13 +164,19 @@ function NewVersionForm({ current, canWrite }: { current: OrderSettings; canWrit
     timeout === null || timeout < TIMEOUT_MIN || timeout > TIMEOUT_MAX
       ? `Enter a whole number of minutes from ${TIMEOUT_MIN} to ${TIMEOUT_MAX}.`
       : undefined
-  const validity = /^\d+$/.test(validityText.trim()) ? Number.parseInt(validityText.trim(), 10) : null
+  const validity = /^\d+$/.test(validityText.trim())
+    ? Number.parseInt(validityText.trim(), 10)
+    : null
   const validityProblem =
     validity === null || validity < VALIDITY_MIN || validity > VALIDITY_MAX
       ? `Enter a whole number of hours from ${VALIDITY_MIN} to ${VALIDITY_MAX}.`
       : undefined
   const ready =
-    shippingMinor !== null && timeout !== null && !timeoutProblem && validity !== null && !validityProblem
+    shippingMinor !== null &&
+    timeout !== null &&
+    !timeoutProblem &&
+    validity !== null &&
+    !validityProblem
 
   function submit() {
     if (!ready) {
@@ -327,7 +335,9 @@ function NewVersionForm({ current, canWrite }: { current: OrderSettings; canWrit
               {fieldErrors
                 .filter((e) => !PLACED_FIELDS.includes(e.field))
                 .map((e) => (
-                  <p key={`${e.field}-${e.message}`}>{describeFieldError(e, ORDER_SETTINGS_LABELS)}</p>
+                  <p key={`${e.field}-${e.message}`}>
+                    {describeFieldError(e, ORDER_SETTINGS_LABELS)}
+                  </p>
                 ))}
             </div>
           )}

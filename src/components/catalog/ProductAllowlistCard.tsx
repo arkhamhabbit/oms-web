@@ -89,8 +89,7 @@ function ProductAllowlistCard({
     {
       id: 'addedAt',
       header: 'Added',
-      cell: ({ row }) =>
-        formatDateTime(row.original.addedAt),
+      cell: ({ row }) => formatDateTime(row.original.addedAt),
     },
     {
       id: 'actions',

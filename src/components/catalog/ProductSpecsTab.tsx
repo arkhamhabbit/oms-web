@@ -199,7 +199,9 @@ function ProductSpecsTab({ productId, variants, isSimple }: ProductSpecsTabProps
                 </Button>
               ))}
             </div>
-            {selectedVariant && <VariantLevelSpecs productId={productId} variant={selectedVariant} />}
+            {selectedVariant && (
+              <VariantLevelSpecs productId={productId} variant={selectedVariant} />
+            )}
           </div>
         ))}
     </div>

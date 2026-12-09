@@ -31,7 +31,8 @@ export function usePrintLabels() {
     const tab = openPrintTab()
     setPending(true)
     try {
-      const count = 'orderNumbers' in target ? target.orderNumbers.length : target.shipmentIds.length
+      const count =
+        'orderNumbers' in target ? target.orderNumbers.length : target.shipmentIds.length
       const blob = await print.mutateAsync(target)
       const url = tab.show(blob)
       setOutcome({ url, count, blocked: tab.blocked })
@@ -73,7 +74,12 @@ export function PrintOutcomeDialog({
           {outcome?.count} {outcome?.count === 1 ? 'label' : 'labels'} in one file
           {outcome?.blocked ? '. The browser blocked the new tab: ' : ', opened in a new tab. '}
           {outcome?.url && (
-            <a href={outcome.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            <a
+              href={outcome.url}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2"
+            >
               Open the labels
             </a>
           )}

@@ -63,12 +63,16 @@ export const productVariantsQueryKey = (productId: string | undefined) =>
   [PRODUCTS_KEY, 'variants', productId] as const
 export const productImagesQueryKey = (productId: string | undefined) =>
   [PRODUCTS_KEY, 'images', productId] as const
-export const variantImagesQueryKey = (productId: string | undefined, variantId: string | undefined) =>
-  [PRODUCTS_KEY, 'variant-images', productId, variantId] as const
+export const variantImagesQueryKey = (
+  productId: string | undefined,
+  variantId: string | undefined
+) => [PRODUCTS_KEY, 'variant-images', productId, variantId] as const
 export const productSpecsQueryKey = (productId: string | undefined) =>
   [PRODUCTS_KEY, 'specs', productId] as const
-export const variantSpecsQueryKey = (productId: string | undefined, variantId: string | undefined) =>
-  [PRODUCTS_KEY, 'variant-specs', productId, variantId] as const
+export const variantSpecsQueryKey = (
+  productId: string | undefined,
+  variantId: string | undefined
+) => [PRODUCTS_KEY, 'variant-specs', productId, variantId] as const
 
 function useInvalidateProducts() {
   const queryClient = useQueryClient()
@@ -337,7 +341,8 @@ function useVariantActionMutation(
     | '/api/admin/products/{productId}/variants/{variantId}/reinstate'
 
   return useMutation({
-    mutationFn: () => unwrap<Variant>(api.POST(path, { params: { path: { productId, variantId } } })),
+    mutationFn: () =>
+      unwrap<Variant>(api.POST(path, { params: { path: { productId, variantId } } })),
     onSuccess: invalidate,
   })
 }
@@ -443,7 +448,10 @@ export function useReorderProductImagesMutation(productId: string) {
   })
 }
 
-export function useVariantImagesQuery(productId: string | undefined, variantId: string | undefined) {
+export function useVariantImagesQuery(
+  productId: string | undefined,
+  variantId: string | undefined
+) {
   return useQuery({
     queryKey: variantImagesQueryKey(productId, variantId),
     queryFn: () =>
@@ -539,8 +547,7 @@ export function useSetProductSpecMutation(productId: string) {
       unwrap<SpecValue>(
         api.PUT('/api/admin/products/{productId}/specs', { params: { path: { productId } }, body })
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: productSpecsQueryKey(productId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: productSpecsQueryKey(productId) }),
   })
 }
 
@@ -553,8 +560,7 @@ export function useClearProductSpecMutation(productId: string) {
           params: { path: { productId, attributeId } },
         })
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: productSpecsQueryKey(productId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: productSpecsQueryKey(productId) }),
   })
 }
 

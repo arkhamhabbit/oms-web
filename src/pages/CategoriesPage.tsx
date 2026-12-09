@@ -8,7 +8,13 @@ import { DataTable } from '@/components/data-table/DataTable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { CatalogStatusBadges } from '@/components/catalog/CatalogStatusBadges'
 import { ArchivedNotice, RestoreButton } from '@/components/catalog/RestoreButton'
 import { TransitionMenu } from '@/components/catalog/TransitionMenu'
@@ -72,7 +78,10 @@ function CategoryDetailPanel({
         <CardTitle>{node.name}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <CatalogStatusBadges status={(node.status ?? 'DRAFT') as CatalogStatus} live={!!node.live} />
+        <CatalogStatusBadges
+          status={(node.status ?? 'DRAFT') as CatalogStatus}
+          live={!!node.live}
+        />
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Slug</dt>
           <dd>{node.slug}</dd>
@@ -150,7 +159,9 @@ function TreeView() {
       toastApiError(new Error('You do not have permission to move categories'))
       return
     }
-    Promise.all(dragIds.map((id) => moveCategory.mutateAsync({ id, newParentId: parentId ?? undefined })))
+    Promise.all(
+      dragIds.map((id) => moveCategory.mutateAsync({ id, newParentId: parentId ?? undefined }))
+    )
       .then(() => toast.success('Category moved'))
       .catch((error) => {
         // The optimistic splice already happened in the tree component — roll it back
@@ -256,7 +267,10 @@ function SearchView() {
     setFormOpen(true)
   }
 
-  function runTransition(category: Category, action: 'activate' | 'publish' | 'unpublish' | 'archive') {
+  function runTransition(
+    category: Category,
+    action: 'activate' | 'publish' | 'unpublish' | 'archive'
+  ) {
     const mutation = { activate, publish, unpublish, archive }[action]
     return mutation.mutateAsync(category.id!)
   }
@@ -387,7 +401,11 @@ function CategoriesPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2">
-        <Button variant={view === 'tree' ? 'default' : 'outline'} size="sm" onClick={() => setView('tree')}>
+        <Button
+          variant={view === 'tree' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setView('tree')}
+        >
           Tree
         </Button>
         <Button

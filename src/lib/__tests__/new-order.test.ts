@@ -54,7 +54,14 @@ describe('quote request', () => {
     const typed: DeliveryDraft = {
       mode: 'typed',
       addressId: 'a-1',
-      typed: { label: ' Office ', line1: ' 2 Test Street ', landmark: '', pincode: '110009', city: ' North West Delhi ', state: 'Delhi' },
+      typed: {
+        label: ' Office ',
+        line1: ' 2 Test Street ',
+        landmark: '',
+        pincode: '110009',
+        city: ' North West Delhi ',
+        state: 'Delhi',
+      },
       mobile: '098765 43210',
     }
     expect(buildQuoteRequest('m-1', lines, typed)).toEqual({
@@ -76,7 +83,14 @@ describe('quote request', () => {
     const typed: DeliveryDraft = {
       mode: 'typed',
       addressId: undefined,
-      typed: { label: '', line1: '2 Test Street', landmark: '', pincode: '110009', city: '', state: '' },
+      typed: {
+        label: '',
+        line1: '2 Test Street',
+        landmark: '',
+        pincode: '110009',
+        city: '',
+        state: '',
+      },
       mobile: '',
     }
     expect(deliveryProblems(typed).place).toBe('Enter the city and state')
@@ -112,7 +126,9 @@ describe('normaliseMobile', () => {
 
 describe('placeRefusals', () => {
   const quote: AdminQuote = {
-    lines: [{ variantId: 'v-1', productName: 'Test Public Tee', variantName: 'M', skuCode: 'TEE-M' }],
+    lines: [
+      { variantId: 'v-1', productName: 'Test Public Tee', variantName: 'M', skuCode: 'TEE-M' },
+    ],
     refusals: [
       'Test Public Tee is out of stock.',
       'TEE-M is not available to this member’s tier.',

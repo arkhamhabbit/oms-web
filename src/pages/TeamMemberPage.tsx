@@ -126,11 +126,7 @@ function TeamMemberPage() {
       </div>
 
       {notice && (
-        <NoticeBanner
-          notice={notice}
-          onReload={reload}
-          onDismiss={() => setNotice(undefined)}
-        />
+        <NoticeBanner notice={notice} onReload={reload} onDismiss={() => setNotice(undefined)} />
       )}
       {!canManage && (
         <ReadOnlyReason>

@@ -17,7 +17,6 @@ import { formatDateTime } from '@/lib/dates'
 
 const PAGE_SIZE = 20
 
-
 function EarnPage() {
   useBreadcrumb([{ label: 'Earn rules' }])
   const navigate = useNavigate()
@@ -46,7 +45,11 @@ function EarnPage() {
       header: 'Effective from',
       cell: ({ row }) => formatDateTime(row.original.effectiveFrom) || '—',
     },
-    { id: 'updatedAt', header: 'Updated', cell: ({ row }) => formatDateTime(row.original.updatedAt) },
+    {
+      id: 'updatedAt',
+      header: 'Updated',
+      cell: ({ row }) => formatDateTime(row.original.updatedAt),
+    },
   ]
 
   return (

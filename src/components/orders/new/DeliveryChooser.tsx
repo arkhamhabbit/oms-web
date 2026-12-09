@@ -88,7 +88,11 @@ function DeliveryChooser({
             </div>
 
             {!typed && (
-              <div role="radiogroup" aria-label="Member’s addresses" className="flex flex-col gap-2">
+              <div
+                role="radiogroup"
+                aria-label="Member’s addresses"
+                className="flex flex-col gap-2"
+              >
                 {addresses.isError && (
                   <p role="alert" className="text-sm text-destructive">
                     {isApiError(addresses.error)
@@ -115,7 +119,9 @@ function DeliveryChooser({
                     />
                     <span>
                       <span className="font-medium">{a.label || 'Address'}</span>
-                      {a.isDefault && <span className="ml-2 text-xs text-muted-foreground">Default</span>}
+                      {a.isDefault && (
+                        <span className="ml-2 text-xs text-muted-foreground">Default</span>
+                      )}
                       <span className="block">{addressLine(a)}</span>
                       {lacksPlace(a) && (
                         <span className="block text-xs text-muted-foreground">{NO_PLACE_NOTE}</span>
@@ -147,7 +153,9 @@ function DeliveryChooser({
                     inputMode="numeric"
                     maxLength={6}
                     value={value.typed.pincode}
-                    aria-invalid={value.typed.pincode !== '' && !!problems.pincode ? true : undefined}
+                    aria-invalid={
+                      value.typed.pincode !== '' && !!problems.pincode ? true : undefined
+                    }
                     onChange={(e) => setTyped({ pincode: e.target.value })}
                   />
                   {value.typed.pincode !== '' && problems.pincode && (

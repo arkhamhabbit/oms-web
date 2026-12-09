@@ -167,7 +167,10 @@ function ShipmentPanel({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {order.bookingFailure && (
-          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
+          >
             <span className="font-medium">Booking failed: </span>
             {order.bookingFailure}
           </p>
@@ -176,7 +179,11 @@ function ShipmentPanel({
         {live && (
           <Facts
             rows={[
-              ['Status', SHIPMENT_STATUS_LABEL[live.status as keyof typeof SHIPMENT_STATUS_LABEL] ?? live.status],
+              [
+                'Status',
+                SHIPMENT_STATUS_LABEL[live.status as keyof typeof SHIPMENT_STATUS_LABEL] ??
+                  live.status,
+              ],
               ['Provider', providerLabel(live.providerCode)],
               ['Courier', live.courierName],
               [
@@ -184,7 +191,12 @@ function ShipmentPanel({
                 awb ? (
                   <span className="inline-flex items-center gap-1">
                     {link ? (
-                      <a href={link} target="_blank" rel="noreferrer" className="font-mono underline underline-offset-2">
+                      <a
+                        href={link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono underline underline-offset-2"
+                      >
                         {awb}
                       </a>
                     ) : (
@@ -197,7 +209,10 @@ function ShipmentPanel({
               [
                 'Pickup warehouse',
                 warehouse.data ? (
-                  <Link className="underline underline-offset-2" to={`/inventory/warehouses/${warehouse.data.id}`}>
+                  <Link
+                    className="underline underline-offset-2"
+                    to={`/inventory/warehouses/${warehouse.data.id}`}
+                  >
                     {warehouse.data.name} ({warehouse.data.code})
                   </Link>
                 ) : (
@@ -206,11 +221,15 @@ function ShipmentPanel({
               ],
               [
                 'Booked package',
-                detail ? `${grams(detail.weightGrams)}, ${box(detail.lengthMm, detail.widthMm, detail.heightMm)}` : undefined,
+                detail
+                  ? `${grams(detail.weightGrams)}, ${box(detail.lengthMm, detail.widthMm, detail.heightMm)}`
+                  : undefined,
               ],
               [
                 'Booked',
-                [formatDateTime(live.bookedAt), detail?.bookedBy?.displayName].filter(Boolean).join(' · '),
+                [formatDateTime(live.bookedAt), detail?.bookedBy?.displayName]
+                  .filter(Boolean)
+                  .join(' · '),
               ],
               ...(detail?.cancelledBy
                 ? ([
@@ -222,8 +241,14 @@ function ShipmentPanel({
                     ],
                   ] as [string, React.ReactNode][])
                 : []),
-              ['Label printed', live.labelPrintedAt ? formatDateTime(live.labelPrintedAt) : 'Not yet'],
-              ['Expected delivery', live.expectedDeliveryAt ? formatDateTime(live.expectedDeliveryAt) : undefined],
+              [
+                'Label printed',
+                live.labelPrintedAt ? formatDateTime(live.labelPrintedAt) : 'Not yet',
+              ],
+              [
+                'Expected delivery',
+                live.expectedDeliveryAt ? formatDateTime(live.expectedDeliveryAt) : undefined,
+              ],
               ['Last problem', live.lastError],
             ]}
           />
@@ -290,10 +315,15 @@ function ShipmentPanel({
           </p>
         )}
 
-        {live && canRead && <Timeline detail={detail} loading={detailQuery.isLoading} error={detailQuery.error} />}
+        {live && canRead && (
+          <Timeline detail={detail} loading={detailQuery.isLoading} error={detailQuery.error} />
+        )}
 
         {canRead && attempts.length > 0 && (
-          <section aria-label="Booking attempts" className="flex flex-wrap items-center gap-2 text-sm">
+          <section
+            aria-label="Booking attempts"
+            className="flex flex-wrap items-center gap-2 text-sm"
+          >
             <h3 className="font-medium">Booking attempts</h3>
             <span className="text-muted-foreground">
               {attempts.length} {attempts.length === 1 ? 'call' : 'calls'}, {failedAttempts} failed
@@ -448,7 +478,12 @@ function PreviousShipmentDrawer({
         </DialogHeader>
         {callId ? (
           <div className="flex flex-col gap-3">
-            <Button variant="ghost" size="sm" className="w-fit" onClick={() => setCallId(undefined)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-fit"
+              onClick={() => setCallId(undefined)}
+            >
               <ArrowLeftIcon /> Back to the shipment
             </Button>
             <CallDetail id={callId} />
@@ -507,7 +542,9 @@ function Timeline({
             <li key={e.id} className="rounded-md px-3 py-2 text-sm text-muted-foreground">
               <div className="text-foreground">
                 {trackingEventTitle(e) ??
-                  (e.status ? SHIPMENT_STATUS_LABEL[e.status] : (e.providerStatusText ?? e.providerStatusCode))}
+                  (e.status
+                    ? SHIPMENT_STATUS_LABEL[e.status]
+                    : (e.providerStatusText ?? e.providerStatusCode))}
                 {e.location && ` · ${e.location}`}
               </div>
               <div className="text-xs">

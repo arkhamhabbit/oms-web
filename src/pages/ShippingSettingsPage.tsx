@@ -27,13 +27,7 @@ import {
 } from '@/api/shipping'
 import { isApiError, type ApiFieldError } from '@/lib/api-error'
 import { formatDateTime } from '@/lib/dates'
-import {
-  box,
-  grams,
-  listInWords,
-  MISSING_CONTACT_LABEL,
-  providerLabel,
-} from '@/lib/shipping'
+import { box, grams, listInWords, MISSING_CONTACT_LABEL, providerLabel } from '@/lib/shipping'
 
 const PAGE_SIZE = 20
 const SWITCH_NOTE =
@@ -52,27 +46,45 @@ function ShippingSettingsPage() {
     warehouses.data?.content?.find((w) => w.id === id)?.code ?? (id ? `${id.slice(0, 8)}…` : '—')
 
   const columns: ColumnDef<ShippingSettings, unknown>[] = [
-    { id: 'effectiveFrom', header: 'Effective from', cell: ({ row }) => formatDateTime(row.original.effectiveFrom) },
-    { id: 'provider', header: 'Default provider', cell: ({ row }) => providerLabel(row.original.defaultProviderCode) },
+    {
+      id: 'effectiveFrom',
+      header: 'Effective from',
+      cell: ({ row }) => formatDateTime(row.original.effectiveFrom),
+    },
+    {
+      id: 'provider',
+      header: 'Default provider',
+      cell: ({ row }) => providerLabel(row.original.defaultProviderCode),
+    },
     {
       id: 'auto',
       header: 'Automatic booking',
       cell: ({ row }) =>
         row.original.autoBookEnabled ? `On, after ${row.original.autoBookDelayMinutes} min` : 'Off',
     },
-    { id: 'warehouse', header: 'Pickup', cell: ({ row }) => warehouseCode(row.original.defaultPickupWarehouseId) },
+    {
+      id: 'warehouse',
+      header: 'Pickup',
+      cell: ({ row }) => warehouseCode(row.original.defaultPickupWarehouseId),
+    },
     {
       id: 'fallback',
       header: 'Fallback package',
       cell: ({ row }) =>
         `${grams(row.original.fallbackWeightGrams)}, ${box(row.original.fallbackLengthMm, row.original.fallbackWidthMm, row.original.fallbackHeightMm)}`,
     },
-    { id: 'notes', header: 'Notes', cell: ({ row }) => <span className="whitespace-normal">{row.original.notes ?? ''}</span> },
+    {
+      id: 'notes',
+      header: 'Notes',
+      cell: ({ row }) => <span className="whitespace-normal">{row.original.notes ?? ''}</span>,
+    },
     {
       id: 'current',
       header: '',
       cell: ({ row }) =>
-        row.original.versionId && row.original.versionId === current.data?.versionId ? 'In effect' : '',
+        row.original.versionId && row.original.versionId === current.data?.versionId
+          ? 'In effect'
+          : '',
     },
   ]
 
@@ -129,7 +141,9 @@ const asInt = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim())
 
 function rangeProblem(text: string, min: number, max: number, unit: string): string | undefined {
   const n = asInt(text)
-  return n === null || n < min || n > max ? `A whole number of ${unit} from ${min} to ${max}.` : undefined
+  return n === null || n < min || n > max
+    ? `A whole number of ${unit} from ${min} to ${max}.`
+    : undefined
 }
 
 /** Why a provider cannot be picked as the default, or undefined when it can. */
@@ -261,8 +275,8 @@ function SettingsForm({
         <CardHeader>
           <CardTitle>Fallback package</CardTitle>
           <CardDescription>
-            Used for a product with no weight or box in the catalog: one unit&apos;s weight, and
-            the box.
+            Used for a product with no weight or box in the catalog: one unit&apos;s weight, and the
+            box.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-4">
@@ -307,7 +321,10 @@ function SettingsForm({
             />
           </div>
           {refusal && (
-            <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
+            >
               <p>{refusal}</p>
               {fieldErrors.map((e) => (
                 <p key={`${e.field}-${e.message}`}>
@@ -317,7 +334,10 @@ function SettingsForm({
             </div>
           )}
           <div>
-            <Button disabled={disabled || !ready || publish.isPending} onClick={() => setConfirmOpen(true)}>
+            <Button
+              disabled={disabled || !ready || publish.isPending}
+              onClick={() => setConfirmOpen(true)}
+            >
               Publish
             </Button>
             {!canWrite && (
@@ -387,7 +407,10 @@ function ProvidersCard({
             const result = results[p.code!]
             const id = `provider-${p.code}`
             return (
-              <div key={p.code} className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-start">
+              <div
+                key={p.code}
+                className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-start"
+              >
                 <input
                   type="radio"
                   id={id}
@@ -400,7 +423,10 @@ function ProvidersCard({
                   aria-describedby={blocked ? `${id}-why` : undefined}
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                  <label
+                    htmlFor={id}
+                    className="flex flex-wrap items-center gap-2 text-sm font-medium"
+                  >
                     {p.name ?? providerLabel(p.code)}
                     {p.configured ? (
                       <Badge variant="secondary">Configured</Badge>
@@ -411,7 +437,8 @@ function ProvidersCard({
                   </label>
                   <p className="text-xs text-muted-foreground">
                     Labels {p.supports?.label ? 'yes' : 'no'} · tracking{' '}
-                    {p.supports?.tracking ? 'yes' : 'no'} · cancel {p.supports?.cancel ? 'yes' : 'no'}
+                    {p.supports?.tracking ? 'yes' : 'no'} · cancel{' '}
+                    {p.supports?.cancel ? 'yes' : 'no'}
                   </p>
                   {blocked && (
                     <p id={`${id}-why`} className="text-xs text-muted-foreground">
@@ -448,8 +475,8 @@ function ProvidersCard({
         </fieldset>
         {providers.some((p) => p.code === 'PROSHIP' && p.configured) && (
           <p className="mt-3 text-sm text-muted-foreground" data-testid="proship-note">
-            Proship is proven on the development account. Before making it the default on the live account,
-            confirm courier rules and the pickup location with Prozo.
+            Proship is proven on the development account. Before making it the default on the live
+            account, confirm courier rules and the pickup location with Prozo.
           </p>
         )}
       </CardContent>

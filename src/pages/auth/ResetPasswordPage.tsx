@@ -78,7 +78,12 @@ function RequestResetForm() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="you@habbit.com" autoComplete="email" {...field} />
+                    <Input
+                      type="email"
+                      placeholder="you@habbit.com"
+                      autoComplete="email"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

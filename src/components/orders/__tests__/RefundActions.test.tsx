@@ -152,7 +152,10 @@ describe('refundGate', () => {
   })
 
   it('keeps Razorpay off, with the reason, when the gateway does not show the payment captured', () => {
-    const authorised = { ...OWED, payment: { ...OWED.payment, gatewayStatus: 'AUTHORIZED' as const } }
+    const authorised = {
+      ...OWED,
+      payment: { ...OWED.payment, gatewayStatus: 'AUTHORIZED' as const },
+    }
     const gate = refundGate(authorised)
     expect(gate.canSettle).toBe(true)
     expect(gate.canGateway).toBe(false)
@@ -316,7 +319,11 @@ describe('RefundSettlementDialog', () => {
   it('shows the server sentence when Razorpay is refused', async () => {
     const user = userEvent.setup()
     respondWith(() =>
-      refusal(422, 'RULE_VIOLATION', 'The payment was never captured, so there is nothing to refund.')
+      refusal(
+        422,
+        'RULE_VIOLATION',
+        'The payment was never captured, so there is nothing to refund.'
+      )
     )
     render(
       <RefundSettlementDialog order={OWED} kind="gateway" onClose={() => {}} onStale={() => {}} />

@@ -240,8 +240,8 @@ function ProductMerchandisingTab({
         <CardHeader>
           <CardTitle>{isSimple ? 'Item' : 'Variants'}</CardTitle>
           <CardDescription>
-            {isSimple ? 'An item' : 'A variant'} can carry its own tags, and a spec line that replaces
-            the product's.
+            {isSimple ? 'An item' : 'A variant'} can carry its own tags, and a spec line that
+            replaces the product's.
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y">

@@ -19,7 +19,13 @@ import type { SpecValue } from '@/api/products'
 import { markInactive } from '@/lib/active-only'
 
 export interface SpecMutations {
-  set: (body: { attributeId: string; attributeValueId?: string; valueText?: string; valueNumber?: number; valueBoolean?: boolean }) => Promise<unknown>
+  set: (body: {
+    attributeId: string
+    attributeValueId?: string
+    valueText?: string
+    valueNumber?: number
+    valueBoolean?: boolean
+  }) => Promise<unknown>
   clear: (attributeId: string) => Promise<unknown>
 }
 
@@ -45,10 +51,7 @@ function SpecAttributeField({ attribute, values, mutations, inactive }: SpecAttr
 
   const resetKey = `${current?.id}:${current?.valueText}:${current?.valueNumber}`
   const [text, setText] = useKeyedState(resetKey, () => current?.valueText ?? '')
-  const [number, setNumber] = useKeyedState(
-    resetKey,
-    () => current?.valueNumber?.toString() ?? ''
-  )
+  const [number, setNumber] = useKeyedState(resetKey, () => current?.valueNumber?.toString() ?? '')
 
   const valuesQuery = useAttributeValuesQuery(
     attribute.id,
@@ -154,7 +157,9 @@ function SpecAttributeField({ attribute, values, mutations, inactive }: SpecAttr
   // of several selected values therefore clears them all and re-adds the ones that remain, rather
   // than one direct per-value call — a real constraint of the two endpoints available, not
   // something this UI works around silently.
-  const currentValueIds = values.filter((v) => v.attributeId === attribute.id).map((v) => v.attributeValueId!)
+  const currentValueIds = values
+    .filter((v) => v.attributeId === attribute.id)
+    .map((v) => v.attributeValueId!)
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={inputId}>{name}</Label>

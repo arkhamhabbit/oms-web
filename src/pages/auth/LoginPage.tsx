@@ -15,7 +15,11 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { useLoginMutation, useProfileQuery } from '@/api/auth'
-import { hasSessionHint, sessionExpiredNoticeShown, SESSION_EXPIRED_NOTICE } from '@/auth/session-hint'
+import {
+  hasSessionHint,
+  sessionExpiredNoticeShown,
+  SESSION_EXPIRED_NOTICE,
+} from '@/auth/session-hint'
 import { applyApiErrorToForm, ApiClientError } from '@/lib/api-error'
 import { LOGIN_LABELS } from '@/lib/field-labels'
 
@@ -86,7 +90,12 @@ function LoginPage() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input type="email" placeholder="you@habbit.com" autoComplete="email" {...field} />
+                    <Input
+                      type="email"
+                      placeholder="you@habbit.com"
+                      autoComplete="email"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

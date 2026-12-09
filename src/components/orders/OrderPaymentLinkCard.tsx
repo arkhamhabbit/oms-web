@@ -81,7 +81,9 @@ function LinkFacts({ link, now }: { link: PaymentLink; now: number }) {
         </dd>
       </div>
       <div>
-        <dt className="text-muted-foreground">{live ? 'Expires' : link.status === 'PAID' ? 'Paid' : 'Ended'}</dt>
+        <dt className="text-muted-foreground">
+          {live ? 'Expires' : link.status === 'PAID' ? 'Paid' : 'Ended'}
+        </dt>
         <dd className="font-medium">
           {live ? (
             <>
@@ -219,7 +221,9 @@ function OrderPaymentLinkCard({ order, onStale }: { order: OrderDetail; onStale:
           </details>
         )}
       </CardContent>
-      {paying && <MarkPaidDialog order={order} onClose={() => setPaying(false)} onStale={onStale} />}
+      {paying && (
+        <MarkPaidDialog order={order} onClose={() => setPaying(false)} onStale={onStale} />
+      )}
     </Card>
   )
 }

@@ -121,7 +121,9 @@ export function usePincodeLookupQuery(pincode: string, enabled = true) {
     enabled: enabled && /^\d{6}$/.test(pincode),
     queryKey: [ORDERS_KEY, 'pincode', pincode],
     queryFn: () =>
-      unwrap<PincodePlace>(api.GET('/api/admin/pincodes/{pincode}', { params: { path: { pincode } } })),
+      unwrap<PincodePlace>(
+        api.GET('/api/admin/pincodes/{pincode}', { params: { path: { pincode } } })
+      ),
     retry: false,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,

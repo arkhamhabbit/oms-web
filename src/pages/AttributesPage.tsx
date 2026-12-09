@@ -38,7 +38,13 @@ import {
   type AttributeGroup,
   type AttributeKind,
 } from '@/api/attributes'
-import { ANY_KIND, ANY_STATE, ATTRIBUTE_DATA_TYPE_LABEL, ATTRIBUTE_KIND_LABEL, labelOf } from '@/lib/labels'
+import {
+  ANY_KIND,
+  ANY_STATE,
+  ATTRIBUTE_DATA_TYPE_LABEL,
+  ATTRIBUTE_KIND_LABEL,
+  labelOf,
+} from '@/lib/labels'
 
 const PAGE_SIZE = 20
 const KIND_OPTIONS: AttributeKind[] = ['OPTION', 'SPEC']
@@ -282,7 +288,8 @@ function AttributesTab() {
           ) : (
             <p className="p-3 text-sm text-muted-foreground">
               {labelOf(ATTRIBUTE_KIND_LABEL, attribute.kind)} attributes of type{' '}
-              {labelOf(ATTRIBUTE_DATA_TYPE_LABEL, attribute.dataType).toLowerCase()} do not have values.
+              {labelOf(ATTRIBUTE_DATA_TYPE_LABEL, attribute.dataType).toLowerCase()} do not have
+              values.
             </p>
           )
         }
@@ -305,8 +312,8 @@ function AttributesTab() {
         onConfirm={confirmDeactivate}
       >
         <p>
-          {toDeactivate?.name} stops being offered on products and variants. Values already set
-          stay on the records that carry them, marked Inactive. Reactivate brings it back.
+          {toDeactivate?.name} stops being offered on products and variants. Values already set stay
+          on the records that carry them, marked Inactive. Reactivate brings it back.
         </p>
       </ConfirmDialog>
       <AttributeFormDialog
@@ -461,8 +468,8 @@ function GroupsTab() {
         onConfirm={confirmDeactivate}
       >
         <p>
-          {toDeactivate?.name} stops being offered for new attributes. Attributes already in it
-          stay as they are. Reactivate brings it back.
+          {toDeactivate?.name} stops being offered for new attributes. Attributes already in it stay
+          as they are. Reactivate brings it back.
         </p>
       </ConfirmDialog>
       <AttributeGroupFormDialog open={formOpen} onOpenChange={setFormOpen} group={editingGroup} />

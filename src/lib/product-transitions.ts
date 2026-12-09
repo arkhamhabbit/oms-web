@@ -1,17 +1,10 @@
 export type ProductStatus = 'DRAFT' | 'IN_REVIEW' | 'ACTIVE' | 'ARCHIVED'
 
 export type ProductTransitionAction =
-  | 'submit'
-  | 'approve'
-  | 'reject'
-  | 'publish'
-  | 'unpublish'
-  | 'archive'
+  'submit' | 'approve' | 'reject' | 'publish' | 'unpublish' | 'archive'
 
 export type ProductTransitionPermission =
-  | 'catalog.product.write'
-  | 'catalog.product.approve'
-  | 'catalog.product.publish'
+  'catalog.product.write' | 'catalog.product.approve' | 'catalog.product.publish'
 
 export interface ProductTransitionDef {
   action: ProductTransitionAction

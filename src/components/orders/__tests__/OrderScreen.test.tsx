@@ -98,8 +98,28 @@ function serve(permissions: string[], order: OrderDetail = ORDER) {
       const owed = call.url.searchParams.get('refundState') === 'OWED'
       return json(200, {
         content: owed
-          ? [{ id: 'o-6', number: 'HBT_10000006', status: 'CANCELLED', refundState: 'OWED', payableMinor: 84800, paymentMethod: 'UPI', confirmedAt: '2026-11-10T08:00:00Z' }]
-          : [{ id: 'o-5', number: 'HBT_10000005', status: 'CONFIRMED', refundState: 'NONE', payableMinor: 79000, paymentMethod: 'UPI', confirmedAt: '2026-11-15T08:05:00Z' }],
+          ? [
+              {
+                id: 'o-6',
+                number: 'HBT_10000006',
+                status: 'CANCELLED',
+                refundState: 'OWED',
+                payableMinor: 84800,
+                paymentMethod: 'UPI',
+                confirmedAt: '2026-11-10T08:00:00Z',
+              },
+            ]
+          : [
+              {
+                id: 'o-5',
+                number: 'HBT_10000005',
+                status: 'CONFIRMED',
+                refundState: 'NONE',
+                payableMinor: 79000,
+                paymentMethod: 'UPI',
+                confirmedAt: '2026-11-15T08:05:00Z',
+              },
+            ],
         totalElements: owed ? 1 : 2,
         totalPages: 1,
       })

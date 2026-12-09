@@ -53,7 +53,9 @@ function QuotePanel({ state }: { state: QuoteState }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3" aria-live="polite">
         {state.kind === 'idle' && <p className="text-sm text-muted-foreground">{state.why}</p>}
-        {state.kind === 'loading' && <p className="text-sm text-muted-foreground">Getting the quote…</p>}
+        {state.kind === 'loading' && (
+          <p className="text-sm text-muted-foreground">Getting the quote…</p>
+        )}
         {state.kind === 'error' && (
           <p role="alert" className="text-sm text-destructive">
             {state.message}

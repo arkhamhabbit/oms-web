@@ -26,7 +26,6 @@ import { formatDateTime } from '@/lib/dates'
 const PAGE_SIZE = 20
 const STATUS_OPTIONS: TeamMemberStatus[] = ['INVITED', 'ACTIVE', 'SUSPENDED', 'DEACTIVATED']
 
-
 function TeamPage() {
   useBreadcrumb([{ label: 'Team' }])
   const navigate = useNavigate()

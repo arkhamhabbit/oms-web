@@ -104,10 +104,7 @@ function ProductOptionsTab({
           ) : (
             <div className="flex flex-col divide-y rounded-md border bg-background">
               {options.map((option, index) => (
-                <div
-                  key={option.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2"
-                >
+                <div key={option.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <span className="font-medium">
                     {attributesById.get(option.attributeId)?.name ?? option.attributeId}
                   </span>
@@ -160,14 +157,18 @@ function ProductOptionsTab({
             {isFirstAxis && defaultVariant && (
               <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                 This product currently has no option axes — it's a single item. Adding the first
-                axis converts it: <strong>the existing item becomes your first variant and keeps
-                its SKU code {defaultVariant.skuCode}</strong>. Nothing else about it changes.
+                axis converts it:{' '}
+                <strong>
+                  the existing item becomes your first variant and keeps its SKU code{' '}
+                  {defaultVariant.skuCode}
+                </strong>
+                . Nothing else about it changes.
               </p>
             )}
             {variantCount > 1 && (
               <p className="text-sm text-muted-foreground">
-                This product already has {variantCount} variants. The server will refuse a new
-                axis in that state — that refusal will show as a message if you try.
+                This product already has {variantCount} variants. The server will refuse a new axis
+                in that state — that refusal will show as a message if you try.
               </p>
             )}
             <div className="flex flex-wrap items-end gap-3">

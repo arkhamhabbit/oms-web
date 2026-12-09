@@ -43,8 +43,7 @@ export function useShipmentQuery(id: string | undefined, enabled = true) {
   return useQuery({
     enabled: enabled && !!id,
     queryKey: [SHIPPING_KEY, 'shipment', id],
-    queryFn: () =>
-      unwrap(api.GET('/api/admin/shipments/{id}', { params: { path: { id: id! } } })),
+    queryFn: () => unwrap(api.GET('/api/admin/shipments/{id}', { params: { path: { id: id! } } })),
   })
 }
 
@@ -52,7 +51,11 @@ export function useShipmentQuery(id: string | undefined, enabled = true) {
  * What booking these orders would send, with this provider (or the settings' default when none is
  * given). Read-only: no provider is called, nothing is written or logged (OMS 2.11).
  */
-export function useBookingPreviewQuery(orderNumbers: string[], providerCode?: string, enabled = true) {
+export function useBookingPreviewQuery(
+  orderNumbers: string[],
+  providerCode?: string,
+  enabled = true
+) {
   return useQuery({
     enabled: enabled && orderNumbers.length > 0,
     queryKey: [SHIPPING_KEY, 'preview', orderNumbers, providerCode ?? null],

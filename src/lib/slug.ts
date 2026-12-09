@@ -9,7 +9,5 @@ export function slugify(name: string): string {
     .normalize('NFKD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-  return folded
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+  return folded.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }

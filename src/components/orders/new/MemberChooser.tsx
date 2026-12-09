@@ -64,7 +64,9 @@ function MemberChooser({
     <Card>
       <CardHeader>
         <CardTitle>1. Member</CardTitle>
-        <CardDescription>Search by mobile number or name. Only an active member can be chosen.</CardDescription>
+        <CardDescription>
+          Search by mobile number or name. Only an active member can be chosen.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {value ? (
@@ -87,7 +89,9 @@ function MemberChooser({
             )}
             {results.isError && (
               <p role="alert" className="text-sm text-destructive">
-                {isApiError(results.error) ? results.error.message : 'Members could not be searched.'}
+                {isApiError(results.error)
+                  ? results.error.message
+                  : 'Members could not be searched.'}
               </p>
             )}
             {enabled && !results.isLoading && !results.isError && rows.length === 0 && (
