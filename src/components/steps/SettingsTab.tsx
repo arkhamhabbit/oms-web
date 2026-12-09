@@ -29,6 +29,7 @@ import {
   SWITCH_CONFIRM,
   SWITCH_OFF_MEANS,
   SWITCH_ON_MEANS,
+  daysText,
   earnsNothing,
   providerText,
   startingText,
@@ -178,9 +179,9 @@ function InEffectCard({ version }: { version: SettingsVersion | undefined }) {
     ['goalBits', count(version.goalBits)],
     ['goalCarrotsMinor', rupees(version.goalCarrotsMinor)],
     ['claimHours', `${version.claimHours} h`],
-    ['lateDays', `${version.lateDays} days`],
+    ['lateDays', daysText(version.lateDays)],
     ['plausibleMaxSteps', count(version.plausibleMaxSteps)],
-    ['correctionDays', `${version.correctionDays} days`],
+    ['correctionDays', daysText(version.correctionDays)],
   ]
   return (
     <Card>

@@ -22,6 +22,7 @@ import { formatDate, formatDateTime } from '@/lib/dates'
 import { minorToMajorString } from '@/lib/money'
 import {
   AWARD_STATUS_TEXT,
+  daysText,
   earnStateText,
   indiaToday,
   monthBounds,
@@ -109,11 +110,11 @@ export function MemberStepsCard({ userId }: { userId: string }) {
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Current streak</dt>
-              <dd className="font-medium">{s.currentStreak ?? 0} days</dd>
+              <dd className="font-medium">{daysText(s.currentStreak)}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Longest streak</dt>
-              <dd className="font-medium">{s.longestStreak ?? 0} days</dd>
+              <dd className="font-medium">{daysText(s.longestStreak)}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Last goal day</dt>

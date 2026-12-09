@@ -45,6 +45,7 @@ import {
   MILESTONE_REMOVE_WARNING,
   MILESTONE_REWARD_HELP,
   dayCountChangeWarning,
+  daysText,
 } from '@/lib/steps'
 
 export function MilestonesTab() {
@@ -117,7 +118,7 @@ export function MilestonesTab() {
                 <tbody>
                   {rows.map((m) => (
                     <tr key={m.id} className="border-t align-top">
-                      <td className="py-2 pr-3 font-medium">{m.dayCount} days</td>
+                      <td className="py-2 pr-3 font-medium">{daysText(m.dayCount)}</td>
                       <td className="pr-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link to={`/rewards/${m.rewardId}`} className="underline">

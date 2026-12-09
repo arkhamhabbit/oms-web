@@ -192,3 +192,9 @@ export function reversalText(outcome: StepCorrection['reversalOutcome']): string
 
 export const TEST_FEED_NOTE =
   'A test tool: this enters steps on a test server by hand. A real member app never does this.'
+
+/** "1 day", "2 days". */
+export function daysText(n: number | undefined): string {
+  const v = n ?? 0
+  return `${v} ${v === 1 ? 'day' : 'days'}`
+}

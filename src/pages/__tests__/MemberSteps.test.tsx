@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MemberStepsCard } from '@/components/steps/MemberStepsCard'
 import {
   addDayConfirm,
+  daysText,
   earnStateText,
   indiaToday,
   monthBounds,
@@ -127,6 +128,11 @@ describe('step wording', () => {
     expect(reversalText('NOT_COVERED')).toBe(
       'The credit had already been spent and was not taken back.'
     )
+  })
+  it('says one day, not 1 days', () => {
+    expect(daysText(1)).toBe('1 day')
+    expect(daysText(0)).toBe('0 days')
+    expect(daysText(2)).toBe('2 days')
   })
   it('does month arithmetic on India dates', () => {
     expect(monthBounds('2026-02-14')).toEqual({ from: '2026-02-01', to: '2026-02-28' })
