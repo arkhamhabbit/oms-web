@@ -61,6 +61,8 @@ const AWARDS = [
   {
     id: 'a1',
     userId: 'u1',
+    memberName: 'Asha',
+    memberMobile: '+919999900001',
     status: 'PAID',
     reachedAt: '2026-12-09T10:00:00Z',
     paidAt: '2026-12-09T10:00:01Z',
@@ -68,11 +70,13 @@ const AWARDS = [
   {
     id: 'a2',
     userId: 'u2',
+    memberMobile: '+919999900002',
     status: 'MISSED',
     reachedAt: '2026-12-09T11:00:00Z',
     missReason: 'REWARD_ENDED',
     missMessage: 'The reward has ended.',
   },
+  { id: 'a3', userId: 'u3', status: 'CANCELLED', reachedAt: '2026-12-09T12:00:00Z' },
 ]
 
 let permissions = ['steps.read', 'steps.write', 'rewards.read', 'rewards.publish']
@@ -112,8 +116,6 @@ beforeEach(() => {
     }
     if (path === '/api/admin/rewards') return PAGE(GRANT_ONLY)
     if (path === '/api/admin/rewards/r1') return json(200, reward)
-    if (path.startsWith('/api/admin/users/'))
-      return json(200, { id: 'u1', name: 'Asha', mobile: '+919999900001' })
     return json(404, {})
   })
 })
@@ -246,7 +248,11 @@ describe('the milestones tab', () => {
     const user = await openMilestones()
     await user.click(screen.getAllByRole('button', { name: 'Awards' })[1])
     expect(await screen.findByText('The reward has ended.')).toBeTruthy()
-    expect((await screen.findAllByText('Asha')).length).toBe(2)
+    expect(await screen.findByText('Asha')).toBeTruthy()
+    expect(screen.getByText('+919999900002')).toBeTruthy()
+    expect(screen.getByText('a former member')).toBeTruthy()
+    expect(screen.queryByText('u3')).toBeNull()
+    expect(calls.some((c) => c.url.pathname.startsWith('/api/admin/users/'))).toBe(false)
     await user.click(screen.getByRole('combobox', { name: 'Filter awards by status' }))
     await user.click(await screen.findByRole('option', { name: 'Paid' }))
     await waitFor(() => expect(screen.queryByText('The reward has ended.')).toBeNull())

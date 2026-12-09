@@ -26,7 +26,8 @@ const IN_EFFECT: SettingsVersion = {
   correctionDays: 30,
   currency: 'INR',
   effectiveDate: '2026-12-01',
-  createdBy: 'Operator',
+  createdBy: 'staff-1',
+  createdByName: 'Operator',
 }
 const SCHEDULED: SettingsVersion = {
   ...IN_EFFECT,
@@ -225,9 +226,40 @@ describe('the daily step goal page: settings', () => {
     expect(within(rows[2]).getByText('1 Dec 2026')).toBeTruthy()
     expect(within(rows[1]).getByText('Operator')).toBeTruthy()
   })
+
+  it('says "a former team member" when the name is null, and never shows the id', async () => {
+    versions = [{ ...IN_EFFECT, createdBy: 'staff-gone', createdByName: null }]
+    render()
+    const rows = await screen.findAllByRole('row')
+    expect(within(rows[1]).getByText('a former team member')).toBeTruthy()
+    expect(screen.queryByText(/staff-gone/)).toBeNull()
+  })
 })
 
 describe('the switch', () => {
+  it('names who last changed the switch', async () => {
+    settings = {
+      ...OFF,
+      switchChangedAt: '2026-12-09T09:00:00Z',
+      switchChangedBy: 'staff-1',
+      switchChangedByName: 'Operator',
+    }
+    render()
+    expect(await screen.findByText(/by Operator\./)).toBeTruthy()
+  })
+
+  it('says a former team member when the switch name is null', async () => {
+    settings = {
+      ...OFF,
+      switchChangedAt: '2026-12-09T09:00:00Z',
+      switchChangedBy: 'staff-1',
+      switchChangedByName: null,
+    }
+    render()
+    expect(await screen.findByText(/by a former team member\./)).toBeTruthy()
+    expect(screen.queryByText(/staff-1/)).toBeNull()
+  })
+
   it('asks first, says it takes effect at once, then sends the version it read', async () => {
     render()
     const user = userEvent.setup()

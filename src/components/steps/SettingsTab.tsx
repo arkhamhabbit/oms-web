@@ -33,6 +33,7 @@ import {
   earnsNothing,
   providerText,
   startingText,
+  staffName,
 } from '@/lib/steps'
 
 const rupees = (minor: number | undefined) => `₹${minorToMajorString(minor ?? 0)}`
@@ -136,7 +137,7 @@ function SwitchCard({ settings }: { settings: StepSettings }) {
         {settings.switchChangedAt && (
           <p className="text-xs text-muted-foreground">
             Last changed {formatDateTime(settings.switchChangedAt)}
-            {settings.switchChangedBy ? ` by ${settings.switchChangedBy}` : ''}.
+            {settings.switchChangedBy ? ` by ${staffName(settings.switchChangedByName)}` : ''}.
           </p>
         )}
         {notice && (
@@ -391,7 +392,7 @@ function HistoryCard({ versions, loading }: { versions: SettingsVersion[]; loadi
                     <td className="pr-3">{v.lateDays} d</td>
                     <td className="pr-3">{count(v.plausibleMaxSteps)}</td>
                     <td className="pr-3">{v.correctionDays} d</td>
-                    <td>{v.createdBy ?? ''}</td>
+                    <td>{v.createdBy ? staffName(v.createdByName) : ''}</td>
                   </tr>
                 ))}
               </tbody>

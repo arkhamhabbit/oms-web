@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { useRewardsQuery } from '@/api/rewards'
-import { useUserQuery } from '@/api/users'
 import {
   useMilestoneAwardsQuery,
   useMilestonesQuery,
@@ -11,6 +10,7 @@ import {
   useSaveMilestoneMutation,
   type AwardStatus,
   type Milestone,
+  type MilestoneAward,
 } from '@/api/steps'
 import { usePermissions } from '@/auth/usePermissions'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
@@ -46,6 +46,8 @@ import {
   MILESTONE_REWARD_HELP,
   dayCountChangeWarning,
   daysText,
+  FORMER_MEMBER,
+  staffName,
 } from '@/lib/steps'
 
 export function MilestonesTab() {
@@ -134,6 +136,11 @@ export function MilestonesTab() {
                                 : 'Draft'}
                           </Badge>
                         </div>
+                        {m.createdByName !== undefined && m.createdBy && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Added by {staffName(m.createdByName)}
+                          </p>
+                        )}
                         {m.rewardStatus !== 'ACTIVE' && (
                           <p className="mt-1 text-xs text-destructive">{MILESTONE_ENDED_REWARD}</p>
                         )}
@@ -343,7 +350,7 @@ function AwardsCard({ milestone }: { milestone: Milestone }) {
               {rows.map((a) => (
                 <tr key={a.id} className="border-t align-top">
                   <td className="py-1 pr-3">
-                    <MemberLink userId={a.userId!} />
+                    <MemberLink award={a} />
                   </td>
                   <td className="pr-3">{formatDateTime(a.reachedAt)}</td>
                   <td className="pr-3">{a.status ? AWARD_STATUS_TEXT[a.status] : ''}</td>
@@ -385,12 +392,14 @@ function AwardsCard({ milestone }: { milestone: Milestone }) {
   )
 }
 
-/** The award serves a member's id only; the name is read from the member. */
-function MemberLink({ userId }: { userId: string }) {
-  const user = useUserQuery(userId)
-  const label = user.data?.name ?? user.data?.mobile ?? 'Member'
+/** The award serves the member's name and mobile itself. */
+function MemberLink({ award }: { award: MilestoneAward }) {
+  const label = award.memberName?.trim() || award.memberMobile || FORMER_MEMBER
+  if (!award.memberName && !award.memberMobile) {
+    return <span className="text-muted-foreground">{label}</span>
+  }
   return (
-    <Link to={`/users/${userId}`} className="underline">
+    <Link to={`/users/${award.userId}`} className="underline">
       {label}
     </Link>
   )

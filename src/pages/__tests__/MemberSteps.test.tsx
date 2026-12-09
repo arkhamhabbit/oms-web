@@ -85,7 +85,8 @@ beforeEach(() => {
           id: 'c1',
           action: 'REMOVE',
           date: '2026-12-08',
-          correctedBy: 'Operator',
+          correctedBy: 'staff-1',
+          correctedByName: 'Operator',
           correctedAt: '2026-12-09T09:00:00Z',
           reason: 'Wrong device',
         },
@@ -158,7 +159,12 @@ describe("a member's steps", () => {
         date: THIS_MONTH.replace(/-01$/, '-03'),
         reachedBy: 'TEAM',
         earnState: 'WITHDRAWN',
-        lastCorrection: { action: 'ADD', correctedBy: 'Operator', reason: 'Phone broke' },
+        lastCorrection: {
+          action: 'ADD',
+          correctedBy: 'staff-1',
+          correctedByName: 'Operator',
+          reason: 'Phone broke',
+        },
       }),
     ]
     render()
@@ -195,6 +201,28 @@ describe("a member's steps", () => {
     expect(await screen.findByText(/2-day streak/)).toBeTruthy()
     expect(screen.getByText(/The reward has ended\./)).toBeTruthy()
     expect(screen.getByText(/by Operator: Wrong device/)).toBeTruthy()
+  })
+
+  it('names a former team member where the name is null', async () => {
+    daysList = [
+      day({
+        id: 'd9',
+        date: THIS_MONTH,
+        removedAt: '2026-12-09T09:00:00Z',
+        removedBy: 'staff-gone',
+        removedByName: null,
+        lastCorrection: {
+          action: 'REMOVE',
+          correctedBy: 'staff-gone',
+          correctedByName: null,
+          reason: 'Bad data',
+        },
+      }),
+    ]
+    render()
+    expect(await screen.findByText('removed by a former team member')).toBeTruthy()
+    expect(screen.getByText(/Removed by a former team member: Bad data/)).toBeTruthy()
+    expect(screen.queryByText(/staff-gone/)).toBeNull()
   })
 
   it('has no way to correct or feed without the permissions', async () => {
