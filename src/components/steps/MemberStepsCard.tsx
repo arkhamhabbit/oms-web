@@ -29,6 +29,7 @@ import {
   monthLabel,
   readingOutcomeText,
   shiftMonth,
+  staffName,
 } from '@/lib/steps'
 
 const count = (n: number | undefined) => (n ?? 0).toLocaleString('en-IN')
@@ -175,6 +176,11 @@ export function MemberStepsCard({ userId }: { userId: string }) {
                             added by the team
                           </span>
                         )}
+                        {d.removedAt && (
+                          <span className="block text-xs text-muted-foreground">
+                            removed by {staffName(d.removedByName)}
+                          </span>
+                        )}
                       </td>
                       <td className="pr-3">
                         {earnAmount(d) && <span className="block">{earnAmount(d)}</span>}
@@ -184,7 +190,7 @@ export function MemberStepsCard({ userId }: { userId: string }) {
                         {d.lastCorrection ? (
                           <>
                             {d.lastCorrection.action === 'ADD' ? 'Added' : 'Removed'} by{' '}
-                            {d.lastCorrection.correctedBy}: {d.lastCorrection.reason}
+                            {staffName(d.lastCorrection.correctedByName)}: {d.lastCorrection.reason}
                           </>
                         ) : (
                           ''
@@ -321,7 +327,7 @@ export function MemberStepsCard({ userId }: { userId: string }) {
               {corrections.data!.content!.map((c) => (
                 <li key={c.id} className="border-t py-1">
                   {c.action === 'ADD' ? 'Added' : 'Removed'} {formatDate(c.date)} —{' '}
-                  {formatDateTime(c.correctedAt)} by {c.correctedBy}: {c.reason}
+                  {formatDateTime(c.correctedAt)} by {staffName(c.correctedByName)}: {c.reason}
                 </li>
               ))}
             </ul>

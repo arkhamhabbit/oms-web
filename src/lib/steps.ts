@@ -105,6 +105,13 @@ export function endUsedByWarning(counts: number[] | undefined): string {
     : ''
 }
 
+/** A staff member's name where the page says who did something; the id is never shown. */
+export const FORMER_MEMBER = 'a former member'
+export const FORMER_TEAM_MEMBER = 'a former team member'
+export function staffName(name: string | null | undefined): string {
+  return name?.trim() ? name : FORMER_TEAM_MEMBER
+}
+
 export const AWARD_STATUS_TEXT = {
   PAID: 'Paid',
   MISSED: 'Missed',

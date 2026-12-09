@@ -9415,6 +9415,13 @@ export interface components {
             id?: string;
             /** Format: date-time */
             lastAttemptAt?: string;
+            /** @description the member's mobile (2.19); null only if the account no longer exists */
+            memberMobile?: string | null;
+            /**
+             * @description the member's name, as the user list serves it (2.19); null if unset or the
+             *          account no longer exists
+             */
+            memberName?: string | null;
             /**
              * Format: uuid
              * @description PAID: the reward handed out, as New
@@ -9467,6 +9474,11 @@ export interface components {
             createdAt?: string;
             /** Format: uuid */
             createdBy?: string;
+            /**
+             * @description who added it, named the same way (2.19); null if the account no longer
+             *          exists
+             */
+            createdByName?: string | null;
             /** Format: int32 */
             dayCount?: number;
             /** Format: uuid */
@@ -9485,6 +9497,11 @@ export interface components {
             removedAt?: string;
             /** Format: uuid */
             removedBy?: string;
+            /**
+             * @description who removed it, named as a settings version's <code>createdByName</code> is
+             *          (2.19); null while live
+             */
+            removedByName?: string | null;
             /** Format: uuid */
             rewardId?: string;
             /** @description the reward's name now; null if it no longer exists */
@@ -12741,6 +12758,11 @@ export interface components {
             createdAt?: string;
             /** Format: uuid */
             createdBy?: string;
+            /**
+             * @description who made it, as the console names a team member elsewhere — their name, or
+             *          their email when they have none (2.19); null if the account no longer exists
+             */
+            createdByName?: string | null;
             currency?: string;
             /** Format: int32 */
             dailyGoalSteps?: number;
@@ -13160,6 +13182,11 @@ export interface components {
              * @description the team member
              */
             correctedBy?: string;
+            /**
+             * @description their display name, as a settings version's <code>createdByName</code> is
+             *          (2.19); null if the account no longer exists
+             */
+            correctedByName?: string | null;
             /** Format: date */
             date?: string;
             /** Format: uuid */
@@ -13231,6 +13258,11 @@ export interface components {
             removedAt?: string;
             /** Format: uuid */
             removedBy?: string;
+            /**
+             * @description who removed it, named as a settings version's <code>createdByName</code> is
+             *          (2.19); null when not removed
+             */
+            removedByName?: string | null;
             /** Format: uuid */
             settingsVersionId?: string;
             /**
@@ -13283,6 +13315,11 @@ export interface components {
             switchChangedAt?: string;
             /** Format: uuid */
             switchChangedBy?: string;
+            /**
+             * @description who last switched it, named as <code>createdByName</code> is (2.19); null
+             *          if no one has, or the account no longer exists
+             */
+            switchChangedByName?: string | null;
             /**
              * Format: int64
              * @description send back with a switch change
