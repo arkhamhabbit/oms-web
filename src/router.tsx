@@ -28,6 +28,7 @@ import MembershipVersionPage from '@/pages/MembershipVersionPage'
 import EarnPage from '@/pages/EarnPage'
 import EarnVersionPage from '@/pages/EarnVersionPage'
 import RewardsPage from '@/pages/RewardsPage'
+import StepsPage from '@/pages/StepsPage'
 import RewardFormPage from '@/pages/RewardFormPage'
 import RewardDetailPage from '@/pages/RewardDetailPage'
 import InvitesPage from '@/pages/InvitesPage'
@@ -185,6 +186,14 @@ export const router = createBrowserRouter([
             element: (
               <RequirePermission permission="rewards.read">
                 <RewardsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: '/steps',
+            element: (
+              <RequirePermission permission="steps.read">
+                <StepsPage />
               </RequirePermission>
             ),
           },
