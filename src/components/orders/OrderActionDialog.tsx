@@ -138,7 +138,9 @@ function ActionBody({
       onConfirm={confirm}
     >
       <p>{copy.body(order)}</p>
-      {action === 'refund' && discountPaidSentence(order) && <p>{discountPaidSentence(order)}</p>}
+      {(action === 'refund' || action === 'cancel') && discountPaidSentence(order) && (
+        <p>{discountPaidSentence(order)}</p>
+      )}
       {action === 'ship' && (
         <div className="grid gap-3 text-foreground">
           <div className="grid gap-1.5">
