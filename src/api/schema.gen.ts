@@ -5945,14 +5945,20 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * <b>Feeds one reading</b> for a member — only while the simulated provider is selected;
-         *      422 <code>BUSINESS_RULE_VIOLATION</code> otherwise. It goes through exactly what a real provider's
-         *      reading does. A date after today in India is refused (400); a reading too late, too high or not
-         *      newer than the source's is logged and answered with its outcome. Audited.
-         * @description <b>Feeds one reading</b> for a member — only while the simulated provider is selected;
-         *      422 <code>BUSINESS_RULE_VIOLATION</code> otherwise. It goes through exactly what a real provider's
-         *      reading does. A date after today in India is refused (400); a reading too late, too high or not
-         *      newer than the source's is logged and answered with its outcome. Audited.
+         * <b>Feeds one reading</b> for a member — only while the test feed is on: provider
+         *      <code>simulated</code>, or <code>device</code> with <code>OMS_STEPS_TEST_FEED_ENABLED</code> (2.20); 422
+         *      <code>BUSINESS_RULE_VIOLATION</code> otherwise. Logged as the <code>simulated</code> provider's; needs no
+         *      connection and never pays the device-connected earn. It goes through exactly what a real
+         *      provider's reading does. A date after today in India, or a <code>measuredAt</code> more than five
+         *      minutes from now, is refused (400); a reading too late, too high or not newer than the source's
+         *      is logged and answered with its outcome. Audited.
+         * @description <b>Feeds one reading</b> for a member — only while the test feed is on: provider
+         *      <code>simulated</code>, or <code>device</code> with <code>OMS_STEPS_TEST_FEED_ENABLED</code> (2.20); 422
+         *      <code>BUSINESS_RULE_VIOLATION</code> otherwise. Logged as the <code>simulated</code> provider's; needs no
+         *      connection and never pays the device-connected earn. It goes through exactly what a real
+         *      provider's reading does. A date after today in India, or a <code>measuredAt</code> more than five
+         *      minutes from now, is refused (400); a reading too late, too high or not newer than the source's
+         *      is logged and answered with its outcome. Audited.
          *
          *     **Requires permission:** `steps.simulate`.
          */
@@ -6996,6 +7002,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{userId}/step-connection/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * <b>Disconnects a member's phone</b> (2.20, D12.35) — for abuse — with a reason, audited. Their
+         *      days, streak and rewards stay; their phone's syncs are refused <code>NOT_CONNECTED</code> until they
+         *      connect again from the app. 404 for no live account; 422 when the phone is not connected. There
+         *      is no admin connect: connecting is the member's own act.
+         * @description <b>Disconnects a member's phone</b> (2.20, D12.35) — for abuse — with a reason, audited. Their
+         *      days, streak and rewards stay; their phone's syncs are refused <code>NOT_CONNECTED</code> until they
+         *      connect again from the app. 404 for no live account; 422 when the phone is not connected. There
+         *      is no admin connect: connecting is the member's own act.
+         *
+         *     **Requires permission:** `steps.correct`.
+         */
+        post: operations["stepDisconnectMemberStepConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{userId}/step-corrections": {
         parameters: {
             query?: never;
@@ -7152,10 +7186,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A member's connection state — whether any source has delivered data, and when it last did — and
-         *      their streak: current, longest and the last goal day, worked out from their days.
-         * @description A member's connection state — whether any source has delivered data, and when it last did — and
-         *      their streak: current, longest and the last goal day, worked out from their days.
+         * A member's phone connection (2.20, D12.35) — whether it is connected, its platform, when it was
+         *      made or undone, whether the device-connected earn was paid, and every change, newest first —
+         *      when data last arrived, and their streak: current, longest and the last goal day, worked out
+         *      from their days.
+         * @description A member's phone connection (2.20, D12.35) — whether it is connected, its platform, when it was
+         *      made or undone, whether the device-connected earn was paid, and every change, newest first —
+         *      when data last arrived, and their streak: current, longest and the last goal day, worked out
+         *      from their days.
          *
          *     **Requires permission:** `steps.read`.
          */
@@ -13160,6 +13198,36 @@ export interface components {
             valueNumber?: number;
             valueText?: string;
         };
+        /** @description One change to a member's connection (2.20). */
+        StepConnectionEventResponse: {
+            /** @enum {string} */
+            action?: "CONNECTED" | "PLATFORM_CHANGED" | "DISCONNECTED";
+            /**
+             * Format: uuid
+             * @description the team member, for TEAM; null for MEMBER
+             */
+            actorId?: string | null;
+            /**
+             * @description <code>MEMBER</code> (through the app) or <code>TEAM</code> (an admin's disconnect)
+             * @enum {string}
+             */
+            actorKind?: "MEMBER" | "TEAM";
+            /** @description the team member's display name (2.19); null for MEMBER */
+            actorName?: string | null;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description the member's step_intake row, for MEMBER; null for TEAM
+             */
+            intakeId?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** @enum {string} */
+            platform?: "HEALTH_CONNECT" | "HEALTHKIT";
+            /** @description the team's reason, for TEAM; null for MEMBER */
+            reason?: string | null;
+        };
         /** @description Why the team adds or removes a goal day — required. */
         StepCorrectionRequest: {
             reason: string;
@@ -13275,6 +13343,10 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        /** @description Why the team disconnects a member's phone (2.20) — required, for abuse. */
+        StepDisconnectRequest: {
+            reason: string;
+        };
         /** @description One reading as it was logged, whatever became of it. */
         StepReadingResponse: {
             /** Format: date */
@@ -13300,8 +13372,8 @@ export interface components {
             /** @description today's settings */
             inEffect?: components["schemas"]["SettingsVersionResponse"];
             /**
-             * @description the step data provider selected by configuration: <code>none</code> or <code>
-             *          simulated</code>
+             * @description the step data provider selected by configuration: <code>none</code>, <code>
+             *          simulated</code> or <code>device</code> (members' phones, 2.20)
              */
             provider?: string;
             /**
@@ -13309,7 +13381,7 @@ export interface components {
              *          otherwise
              */
             scheduled?: components["schemas"]["SettingsVersionResponse"];
-            /** @description readings are fed by hand: show a banner */
+            /** @description the test feed is on — readings can be fed by hand: show a banner */
             simulated?: boolean;
             /** Format: date-time */
             switchChangedAt?: string;
@@ -13326,13 +13398,20 @@ export interface components {
              */
             switchVersion?: number;
         };
-        /**
-         * @description A member's connection state, derived from the readings until the aggregator's connect flow, and
-         *      their streak, worked out from their days.
-         */
+        /** @description A member's phone connection (2.20, D12.35) and their streak, worked out from their days. */
         StepStatusResponse: {
-            /** @description any source has delivered data */
+            /**
+             * @description the member's phone is connected — the recorded connection, no longer derived
+             *          from readings
+             */
             connected?: boolean;
+            /**
+             * Format: date-time
+             * @description when the current (or last) connection was made; null if never connected
+             */
+            connectedAt?: string | null;
+            /** @description every connect, platform change and disconnect, newest first */
+            connectionHistory?: components["schemas"]["StepConnectionEventResponse"][];
             /**
              * Format: int32
              * @description consecutive goal days ending today or yesterday
@@ -13340,19 +13419,35 @@ export interface components {
             currentStreak?: number;
             /**
              * Format: date-time
-             * @description when data last arrived; null if never
+             * @description when the device-connected earn was paid; null if not yet
              */
-            lastDataAt?: string;
+            deviceEarnPaidAt?: string | null;
+            /**
+             * Format: date-time
+             * @description when it was disconnected; null while connected or never connected
+             */
+            disconnectedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description when any provider's data last arrived (the test feed's too); null if never
+             */
+            lastDataAt?: string | null;
             /**
              * Format: date
              * @description the latest goal day; null if none
              */
-            lastGoalDay?: string;
+            lastGoalDay?: string | null;
             /**
              * Format: int32
-             * @description the longest run ever
+             * @description the longest run among the current goal days
              */
             longestStreak?: number;
+            /**
+             * @description the platform of the last connect; kept after a disconnect; null if never
+             *          connected
+             * @enum {string|null}
+             */
+            platform?: "HEALTH_CONNECT" | "HEALTHKIT" | null;
             /** Format: uuid */
             userId?: string;
         };
@@ -16577,10 +16672,10 @@ export interface operations {
                  *     - `orders.order.refund_retried` — Historical (retired in 0.14): an admin restarted the automatic refund attempts. The press is now orders.order.refund_initiated.
                  *     - `orders.order.refunded` — Historical (retired in 0.14): a refund settled at the gateway. Now orders.order.refund_processed.
                  */
-                action?: "app_settings.record.updated" | "catalog.attribute.created" | "catalog.attribute.deactivated" | "catalog.attribute.reactivated" | "catalog.attribute.reordered" | "catalog.attribute.updated" | "catalog.attribute_group.created" | "catalog.attribute_group.deactivated" | "catalog.attribute_group.reactivated" | "catalog.attribute_group.reordered" | "catalog.attribute_group.updated" | "catalog.attribute_value.created" | "catalog.attribute_value.deactivated" | "catalog.attribute_value.reactivated" | "catalog.attribute_value.reordered" | "catalog.attribute_value.updated" | "catalog.brand.activated" | "catalog.brand.archived" | "catalog.brand.created" | "catalog.brand.published" | "catalog.brand.reordered" | "catalog.brand.restored" | "catalog.brand.unpublished" | "catalog.brand.updated" | "catalog.category.activated" | "catalog.category.archived" | "catalog.category.created" | "catalog.category.moved" | "catalog.category.published" | "catalog.category.reordered" | "catalog.category.restored" | "catalog.category.unpublished" | "catalog.category.updated" | "catalog.media.confirmed" | "catalog.media.created" | "catalog.media.deleted" | "catalog.media.failed" | "catalog.product.approved" | "catalog.product.archived" | "catalog.product.categories_changed" | "catalog.product.content_changed" | "catalog.product.created" | "catalog.product.customer_allowed" | "catalog.product.customer_disallowed" | "catalog.product.image_added" | "catalog.product.image_removed" | "catalog.product.image_updated" | "catalog.product.images_reordered" | "catalog.product.merchandising_changed" | "catalog.product.option_added" | "catalog.product.option_removed" | "catalog.product.options_reordered" | "catalog.product.published" | "catalog.product.rejected" | "catalog.product.restored" | "catalog.product.spec_cleared" | "catalog.product.spec_set" | "catalog.product.submitted" | "catalog.product.unpublished" | "catalog.product.updated" | "catalog.product.visibility_changed" | "catalog.tag.created" | "catalog.tag.deleted" | "catalog.tag.updated" | "catalog.variant.created" | "catalog.variant.default_changed" | "catalog.variant.discontinued" | "catalog.variant.image_added" | "catalog.variant.image_removed" | "catalog.variant.image_updated" | "catalog.variant.images_reordered" | "catalog.variant.merchandising_changed" | "catalog.variant.reinstated" | "catalog.variant.reordered" | "catalog.variant.spec_cleared" | "catalog.variant.spec_set" | "catalog.variant.updated" | "catalog.variant.visibility_changed" | "earn.rules_version.created" | "earn.rules_version.published" | "earn.rules_version.updated" | "earn.rules_version.withdrawn" | "identity.user.claimed" | "identity.user.created" | "identity.user.profile_applied" | "identity.user.reinstated" | "identity.user.role_granted" | "identity.user.role_revoked" | "identity.user.suspended" | "identity.user.updated" | "inventory.availability.reconciled" | "inventory.batch.created" | "inventory.movement.recorded" | "inventory.projection.rebuilt" | "inventory.stock.transferred" | "inventory.warehouse.created" | "inventory.warehouse.deactivated" | "inventory.warehouse.reactivated" | "inventory.warehouse.updated" | "invite.claim.processed" | "invite.claim.rejected" | "invite.intake.processed" | "invite.intake.rejected" | "invite.invite.added" | "invite.invite.expired" | "invite.invite.invalidated" | "invite.invite.issued" | "invite.invite.visited" | "invite.referral.attributed" | "invite.referral.blocked" | "membership.cycle_run.completed" | "membership.member_tier.set" | "membership.version.created" | "membership.version.published" | "membership.version.updated" | "membership.version.withdrawn" | "orders.intake.price_honoured" | "orders.order.cancelled" | "orders.order.capture_refused" | "orders.order.capture_repaired" | "orders.order.confirmation_failed" | "orders.order.confirmed" | "orders.order.delivered" | "orders.order.excess_payment" | "orders.order.expired" | "orders.order.late_capture" | "orders.order.link_payment_failed" | "orders.order.marked_paid" | "orders.order.note_added" | "orders.order.out_for_delivery" | "orders.order.packed" | "orders.order.payment_failed" | "orders.order.payment_link_cancel_failed" | "orders.order.payment_link_cancelled" | "orders.order.payment_link_ended" | "orders.order.payment_link_failed" | "orders.order.payment_link_issued" | "orders.order.payment_voided" | "orders.order.placed" | "orders.order.placed_by_admin" | "orders.order.price_honoured" | "orders.order.refund_failed" | "orders.order.refund_initiated" | "orders.order.refund_processed" | "orders.order.refund_requested" | "orders.order.refunded_manually" | "orders.order.shipped" | "orders.order.stock_held_again" | "orders.order.unpacked" | "orders.settings.published" | "pricing.bits_option.cleared" | "pricing.bits_option.set" | "pricing.price.cleared" | "pricing.price.set" | "pricing.version.created" | "pricing.version.published" | "pricing.version.updated" | "pricing.version.withdrawn" | "procurement.goods_receipt.posted" | "procurement.purchase_order.approved" | "procurement.purchase_order.cancelled" | "procurement.purchase_order.created" | "procurement.purchase_order.updated" | "procurement.supplier.created" | "procurement.supplier.deactivated" | "procurement.supplier.reactivated" | "procurement.supplier.updated" | "rewards.grant_batch.finished" | "rewards.grant_batch.started" | "rewards.member_reward.granted" | "rewards.member_reward.revoked" | "rewards.reward.activated" | "rewards.reward.created" | "rewards.reward.duplicated" | "rewards.reward.ended" | "rewards.reward.updated" | "shipping.settings.published" | "shipping.shipment.booked" | "shipping.shipment.booking_failed" | "shipping.shipment.cancelled" | "shipping.shipment.label_printed" | "shipping.shipment.status_changed" | "steps.day.added" | "steps.day.removed" | "steps.milestone.created" | "steps.milestone.removed" | "steps.milestone.updated" | "steps.reading.simulated" | "steps.settings_version.replaced" | "steps.settings_version.scheduled" | "steps.switch.turned_off" | "steps.switch.turned_on" | "team.member.created" | "team.member.first_admin_reset" | "team.member.forced_logout" | "team.member.invite.accepted" | "team.member.invite.resent" | "team.member.password.changed" | "team.member.password_reset.completed" | "team.member.password_reset.requested" | "team.member.password_reset.triggered" | "team.member.profile.updated" | "team.member.roles.assigned" | "team.member.secured" | "team.member.status.changed" | "team.member.updated" | "team.restored_copy.secured" | "team.role.created" | "team.role.deleted" | "team.role.updated" | "orders.order.refund_needs_attention" | "orders.order.refund_retried" | "orders.order.refunded";
+                action?: "app_settings.record.updated" | "catalog.attribute.created" | "catalog.attribute.deactivated" | "catalog.attribute.reactivated" | "catalog.attribute.reordered" | "catalog.attribute.updated" | "catalog.attribute_group.created" | "catalog.attribute_group.deactivated" | "catalog.attribute_group.reactivated" | "catalog.attribute_group.reordered" | "catalog.attribute_group.updated" | "catalog.attribute_value.created" | "catalog.attribute_value.deactivated" | "catalog.attribute_value.reactivated" | "catalog.attribute_value.reordered" | "catalog.attribute_value.updated" | "catalog.brand.activated" | "catalog.brand.archived" | "catalog.brand.created" | "catalog.brand.published" | "catalog.brand.reordered" | "catalog.brand.restored" | "catalog.brand.unpublished" | "catalog.brand.updated" | "catalog.category.activated" | "catalog.category.archived" | "catalog.category.created" | "catalog.category.moved" | "catalog.category.published" | "catalog.category.reordered" | "catalog.category.restored" | "catalog.category.unpublished" | "catalog.category.updated" | "catalog.media.confirmed" | "catalog.media.created" | "catalog.media.deleted" | "catalog.media.failed" | "catalog.product.approved" | "catalog.product.archived" | "catalog.product.categories_changed" | "catalog.product.content_changed" | "catalog.product.created" | "catalog.product.customer_allowed" | "catalog.product.customer_disallowed" | "catalog.product.image_added" | "catalog.product.image_removed" | "catalog.product.image_updated" | "catalog.product.images_reordered" | "catalog.product.merchandising_changed" | "catalog.product.option_added" | "catalog.product.option_removed" | "catalog.product.options_reordered" | "catalog.product.published" | "catalog.product.rejected" | "catalog.product.restored" | "catalog.product.spec_cleared" | "catalog.product.spec_set" | "catalog.product.submitted" | "catalog.product.unpublished" | "catalog.product.updated" | "catalog.product.visibility_changed" | "catalog.tag.created" | "catalog.tag.deleted" | "catalog.tag.updated" | "catalog.variant.created" | "catalog.variant.default_changed" | "catalog.variant.discontinued" | "catalog.variant.image_added" | "catalog.variant.image_removed" | "catalog.variant.image_updated" | "catalog.variant.images_reordered" | "catalog.variant.merchandising_changed" | "catalog.variant.reinstated" | "catalog.variant.reordered" | "catalog.variant.spec_cleared" | "catalog.variant.spec_set" | "catalog.variant.updated" | "catalog.variant.visibility_changed" | "earn.rules_version.created" | "earn.rules_version.published" | "earn.rules_version.updated" | "earn.rules_version.withdrawn" | "identity.user.claimed" | "identity.user.created" | "identity.user.profile_applied" | "identity.user.reinstated" | "identity.user.role_granted" | "identity.user.role_revoked" | "identity.user.suspended" | "identity.user.updated" | "inventory.availability.reconciled" | "inventory.batch.created" | "inventory.movement.recorded" | "inventory.projection.rebuilt" | "inventory.stock.transferred" | "inventory.warehouse.created" | "inventory.warehouse.deactivated" | "inventory.warehouse.reactivated" | "inventory.warehouse.updated" | "invite.claim.processed" | "invite.claim.rejected" | "invite.intake.processed" | "invite.intake.rejected" | "invite.invite.added" | "invite.invite.expired" | "invite.invite.invalidated" | "invite.invite.issued" | "invite.invite.visited" | "invite.referral.attributed" | "invite.referral.blocked" | "membership.cycle_run.completed" | "membership.member_tier.set" | "membership.version.created" | "membership.version.published" | "membership.version.updated" | "membership.version.withdrawn" | "orders.intake.price_honoured" | "orders.order.cancelled" | "orders.order.capture_refused" | "orders.order.capture_repaired" | "orders.order.confirmation_failed" | "orders.order.confirmed" | "orders.order.delivered" | "orders.order.excess_payment" | "orders.order.expired" | "orders.order.late_capture" | "orders.order.link_payment_failed" | "orders.order.marked_paid" | "orders.order.note_added" | "orders.order.out_for_delivery" | "orders.order.packed" | "orders.order.payment_failed" | "orders.order.payment_link_cancel_failed" | "orders.order.payment_link_cancelled" | "orders.order.payment_link_ended" | "orders.order.payment_link_failed" | "orders.order.payment_link_issued" | "orders.order.payment_voided" | "orders.order.placed" | "orders.order.placed_by_admin" | "orders.order.price_honoured" | "orders.order.refund_failed" | "orders.order.refund_initiated" | "orders.order.refund_processed" | "orders.order.refund_requested" | "orders.order.refunded_manually" | "orders.order.shipped" | "orders.order.stock_held_again" | "orders.order.unpacked" | "orders.settings.published" | "pricing.bits_option.cleared" | "pricing.bits_option.set" | "pricing.price.cleared" | "pricing.price.set" | "pricing.version.created" | "pricing.version.published" | "pricing.version.updated" | "pricing.version.withdrawn" | "procurement.goods_receipt.posted" | "procurement.purchase_order.approved" | "procurement.purchase_order.cancelled" | "procurement.purchase_order.created" | "procurement.purchase_order.updated" | "procurement.supplier.created" | "procurement.supplier.deactivated" | "procurement.supplier.reactivated" | "procurement.supplier.updated" | "rewards.grant_batch.finished" | "rewards.grant_batch.started" | "rewards.member_reward.granted" | "rewards.member_reward.revoked" | "rewards.reward.activated" | "rewards.reward.created" | "rewards.reward.duplicated" | "rewards.reward.ended" | "rewards.reward.updated" | "shipping.settings.published" | "shipping.shipment.booked" | "shipping.shipment.booking_failed" | "shipping.shipment.cancelled" | "shipping.shipment.label_printed" | "shipping.shipment.status_changed" | "steps.connection.disconnected" | "steps.day.added" | "steps.day.removed" | "steps.milestone.created" | "steps.milestone.removed" | "steps.milestone.updated" | "steps.reading.simulated" | "steps.settings_version.replaced" | "steps.settings_version.scheduled" | "steps.switch.turned_off" | "steps.switch.turned_on" | "team.member.created" | "team.member.first_admin_reset" | "team.member.forced_logout" | "team.member.invite.accepted" | "team.member.invite.resent" | "team.member.password.changed" | "team.member.password_reset.completed" | "team.member.password_reset.requested" | "team.member.password_reset.triggered" | "team.member.profile.updated" | "team.member.roles.assigned" | "team.member.secured" | "team.member.status.changed" | "team.member.updated" | "team.restored_copy.secured" | "team.role.created" | "team.role.deleted" | "team.role.updated" | "orders.order.refund_needs_attention" | "orders.order.refund_retried" | "orders.order.refunded";
                 actorId?: string;
                 entityId?: string;
-                entityType?: "app_settings" | "attribute" | "attribute_group" | "attribute_value" | "batch" | "brand" | "category" | "claim_intake" | "earn_rules_version" | "goods_receipt" | "invite" | "invite_intake" | "media" | "member_reward" | "member_tier" | "membership_cycle_run" | "membership_version" | "order" | "order_intake" | "order_settings_version" | "pricing_version" | "product" | "purchase_order" | "referral" | "reward" | "reward_grant_batch" | "role" | "shipment" | "shipping_settings_version" | "step_day" | "step_goal_settings_version" | "step_goal_switch" | "step_milestone" | "step_reading" | "stock_availability" | "stock_level" | "stock_movement" | "stock_transfer" | "supplier" | "tag" | "team_member" | "team_securing_run" | "user" | "variant" | "warehouse";
+                entityType?: "app_settings" | "attribute" | "attribute_group" | "attribute_value" | "batch" | "brand" | "category" | "claim_intake" | "earn_rules_version" | "goods_receipt" | "invite" | "invite_intake" | "media" | "member_reward" | "member_tier" | "membership_cycle_run" | "membership_version" | "order" | "order_intake" | "order_settings_version" | "pricing_version" | "product" | "purchase_order" | "referral" | "reward" | "reward_grant_batch" | "role" | "shipment" | "shipping_settings_version" | "step_connection" | "step_day" | "step_goal_settings_version" | "step_goal_switch" | "step_milestone" | "step_reading" | "stock_availability" | "stock_level" | "stock_movement" | "stock_transfer" | "supplier" | "tag" | "team_member" | "team_securing_run" | "user" | "variant" | "warehouse";
                 from?: string;
                 pageable: components["schemas"]["Pageable"];
                 to?: string;
@@ -38512,6 +38607,104 @@ export interface operations {
             };
             /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stepDisconnectMemberStepConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepDisconnectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StepStatusResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `CONFLICT` — The request collided with current state for a reason other than a version mismatch: a duplicate natural key (a slug, a code, an email), or a database constraint the application did not catch first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
