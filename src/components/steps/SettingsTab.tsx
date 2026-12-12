@@ -24,11 +24,12 @@ import {
   NOTHING_EARNED,
   SETTING_HELP,
   SETTING_LABELS,
-  SIMULATED_BANNER,
   STARTS_TOMORROW,
   SWITCH_CONFIRM,
   SWITCH_OFF_MEANS,
   SWITCH_ON_MEANS,
+  TEST_FEED_ALSO_BANNER,
+  TEST_FEED_BANNER,
   daysText,
   earnsNothing,
   providerText,
@@ -82,20 +83,17 @@ export function SettingsTab() {
 }
 
 function SourceBanner({ settings }: { settings: StepSettings }) {
-  const none = !settings.provider || settings.provider === 'none'
   return (
     <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">{providerText(settings)}</p>
       {settings.simulated && (
         <div
           role="status"
           className="rounded-md border border-amber-500/50 bg-amber-50 p-3 text-sm text-amber-900"
         >
-          {SIMULATED_BANNER}
+          {settings.provider === 'device' ? TEST_FEED_ALSO_BANNER : TEST_FEED_BANNER}
         </div>
       )}
-      <p className="text-sm text-muted-foreground">
-        {none ? providerText(settings) : `${providerText(settings)}`}
-      </p>
     </div>
   )
 }

@@ -124,6 +124,7 @@ export function useRemoveMilestoneMutation() {
 export type StepDay = Schemas['StepDayResponse']
 export type StepReading = Schemas['StepReadingResponse']
 export type StepStatus = Schemas['StepStatusResponse']
+export type StepConnectionEvent = Schemas['StepConnectionEventResponse']
 export type StepCorrection = Schemas['StepCorrectionResponse']
 export type StepCorrectionResult = Schemas['StepCorrectionResult']
 export type SimulatedReadingResult = Schemas['SimulatedReadingResponse']
@@ -151,9 +152,16 @@ export function useMemberStepDaysQuery(userId: string, from: string, to: string)
   })
 }
 
-export function useMemberStepReadingsQuery(userId: string, from: string, to: string) {
+/** Readings for the days between `from` and `to`; without them, the newest 500 of all. */
+export function useMemberStepReadingsQuery(
+  userId: string,
+  from?: string,
+  to?: string,
+  enabled = true
+) {
   return useQuery({
-    queryKey: [STEPS, 'member', userId, 'readings', from, to],
+    queryKey: [STEPS, 'member', userId, 'readings', from ?? null, to ?? null],
+    enabled,
     queryFn: () =>
       unwrap<StepReading[]>(
         api.GET('/api/admin/users/{userId}/step-readings', {
@@ -205,6 +213,20 @@ export function useStepCorrectionMutation(userId: string) {
           : api.POST('/api/admin/users/{userId}/step-days/{date}/remove', options)
       )
     },
+    onSettled: invalidate,
+  })
+}
+
+export function useDisconnectStepsMutation(userId: string) {
+  const invalidate = useInvalidateSteps()
+  return useMutation({
+    mutationFn: (reason: string) =>
+      unwrap<StepStatus>(
+        api.POST('/api/admin/users/{userId}/step-connection/disconnect', {
+          params: { path: { userId } },
+          body: { reason },
+        })
+      ),
     onSettled: invalidate,
   })
 }

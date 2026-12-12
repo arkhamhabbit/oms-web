@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { formatDate } from '@/lib/dates'
 import { TEST_FEED_NOTE, earnStateText, indiaToday, readingOutcomeText } from '@/lib/steps'
 
-/** Enters a step reading for a member on a test server. Shown only while the provider is simulated. */
+/** Enters a step reading for a member on a test server. Shown only while the test feed is on. */
 export function TestFeedDialog({ userId, onClose }: { userId: string; onClose: () => void }) {
   const feed = useSimulatedReadingMutation()
   const today = indiaToday()

@@ -115,7 +115,7 @@ describe('the daily step goal page: settings', () => {
         'No step source is connected, so no member can reach the goal except by a correction.'
       )
     ).toBeTruthy()
-    expect(screen.queryByText(/Test feed:/)).toBeNull()
+    expect(screen.queryByText(/Test feed/)).toBeNull()
   })
 
   it('says what on means', async () => {
@@ -125,15 +125,32 @@ describe('the daily step goal page: settings', () => {
     expect(screen.getByTestId('switch-state').textContent).toBe('on')
   })
 
-  it('shows the test-feed banner and the provider name while simulated', async () => {
+  const PHONES =
+    "Steps come from members' own phones (Health Connect on Android, Apple Health on iPhone)."
+  const USE =
+    "the team can enter steps by hand from a member's page. This is never on with live payments."
+
+  it("says steps come from members' own phones", async () => {
+    settings = { ...OFF, provider: 'device' }
+    render()
+    expect(await screen.findByText(PHONES)).toBeTruthy()
+    expect(screen.queryByText(/Test feed/)).toBeNull()
+    expect(screen.queryByText(/No step source is connected/)).toBeNull()
+  })
+
+  it('says the test feed is also on beside phones', async () => {
+    settings = { ...OFF, provider: 'device', simulated: true }
+    render()
+    expect(await screen.findByText(PHONES)).toBeTruthy()
+    expect(screen.getByText(`Test feed is also on: ${USE}`)).toBeTruthy()
+  })
+
+  it('says the test feed is on, and phones cannot connect, when it is the only source', async () => {
     settings = { ...OFF, provider: 'simulated', simulated: true }
     render()
-    expect(
-      await screen.findByText(
-        "Test feed: steps on this server are entered by hand from the console. No member's device is connected."
-      )
-    ).toBeTruthy()
-    expect(screen.getByText('Step source: simulated.')).toBeTruthy()
+    expect(await screen.findByText(`Test feed is on: ${USE}`)).toBeTruthy()
+    expect(screen.getByText("Members' phones cannot connect on this server.")).toBeTruthy()
+    expect(screen.queryByText(PHONES)).toBeNull()
     expect(screen.queryByText(/No step source is connected/)).toBeNull()
   })
 
