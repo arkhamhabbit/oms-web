@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ConnectionSection } from '@/components/steps/ConnectionSection'
 import { CorrectionDialog, type CorrectionAction } from '@/components/steps/CorrectionDialog'
 import { TestFeedDialog } from '@/components/steps/TestFeedDialog'
 import { isApiError } from '@/lib/api-error'
@@ -27,6 +28,7 @@ import {
   indiaToday,
   monthBounds,
   monthLabel,
+  readingOriginText,
   readingOutcomeText,
   shiftMonth,
   staffName,
@@ -96,19 +98,9 @@ export function MemberStepsCard({ userId }: { userId: string }) {
               : "The member's steps could not be loaded."}
           </p>
         )}
+        {s && <ConnectionSection userId={userId} status={s} />}
         {s && (
-          <dl className="grid gap-3 sm:grid-cols-4">
-            <div>
-              <dt className="text-xs text-muted-foreground">Step source</dt>
-              <dd className="font-medium">
-                {s.connected ? 'Connected' : 'Not connected'}
-                {s.lastDataAt ? (
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    Last data {formatDateTime(s.lastDataAt)}
-                  </span>
-                ) : null}
-              </dd>
-            </div>
+          <dl className="grid gap-3 sm:grid-cols-3">
             <div>
               <dt className="text-xs text-muted-foreground">Current streak</dt>
               <dd className="font-medium">{daysText(s.currentStreak)}</dd>
@@ -282,7 +274,7 @@ export function MemberStepsCard({ userId }: { userId: string }) {
                     <td className="pr-3">{count(r.steps)}</td>
                     <td className="pr-3">
                       {r.sourceId}
-                      {r.provider ? ` (${r.provider})` : ''}
+                      {r.provider ? ` (${readingOriginText(r.provider)})` : ''}
                     </td>
                     <td className="pr-3">{formatDateTime(r.measuredAt)}</td>
                     <td className="pr-3">{formatDateTime(r.receivedAt)}</td>

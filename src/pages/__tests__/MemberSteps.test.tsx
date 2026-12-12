@@ -49,6 +49,9 @@ let permissions = ALL
 let settings: Record<string, unknown> = SETTINGS
 let daysList: unknown[] = []
 let readingsList: unknown[] = []
+/** What the unfiltered read (the newest 500) answers. */
+let allReadings: unknown[] = []
+let status: Record<string, unknown> = {}
 let write: (path: string) => Response
 
 beforeEach(() => {
@@ -57,6 +60,16 @@ beforeEach(() => {
   settings = SETTINGS
   daysList = [day({})]
   readingsList = []
+  allReadings = []
+  status = {
+    connected: true,
+    platform: 'HEALTH_CONNECT',
+    connectedAt: '2026-12-09T08:00:00Z',
+    lastDataAt: '2026-12-09T10:00:00Z',
+    currentStreak: 2,
+    longestStreak: 5,
+    lastGoalDay: '2026-12-09',
+  }
   write = () => json(200, { correction: { reversalOutcome: 'NOT_CLAIMED' }, day: day({}) })
   respondWith((call) => {
     const path = call.url.pathname
@@ -64,16 +77,10 @@ beforeEach(() => {
     if (path === '/api/admin/profile')
       return json(200, { id: 'a', email: 'a@b.c', name: 'A', permissions, roles: [], version: 1 })
     if (path === '/api/admin/steps/settings') return json(200, settings)
-    if (path.endsWith('/step-status'))
-      return json(200, {
-        connected: true,
-        lastDataAt: '2026-12-09T10:00:00Z',
-        currentStreak: 2,
-        longestStreak: 5,
-        lastGoalDay: '2026-12-09',
-      })
+    if (path.endsWith('/step-status')) return json(200, status)
     if (path.endsWith('/step-days')) return page(daysList)
-    if (path.endsWith('/step-readings')) return json(200, readingsList)
+    if (path.endsWith('/step-readings'))
+      return json(200, call.url.searchParams.has('from') ? readingsList : allReadings)
     if (path.endsWith('/step-milestones'))
       return json(200, [
         { id: 'a1', dayCount: 2, status: 'PAID', reachedAt: '2026-12-09T10:00:00Z' },
@@ -196,6 +203,16 @@ describe("a member's steps", () => {
     expect(screen.getByText('Above the daily maximum — ignored')).toBeTruthy()
   })
 
+  it('says where each reading came from', async () => {
+    readingsList = [
+      { date: THIS_MONTH, sourceId: 'com.sec.android.app.shealth', provider: 'device' },
+      { date: THIS_MONTH, sourceId: 'live-check', provider: 'simulated' },
+    ]
+    render()
+    expect(await screen.findByText('com.sec.android.app.shealth (Phone)')).toBeTruthy()
+    expect(screen.getByText('live-check (Test feed)')).toBeTruthy()
+  })
+
   it('lists milestones earned and corrections made, each with who and why', async () => {
     render()
     expect(await screen.findByText(/2-day streak/)).toBeTruthy()
@@ -304,8 +321,175 @@ describe('corrections', () => {
   })
 })
 
+describe('the phone connection', () => {
+  const region = () => screen.findByRole('region', { name: 'Connection' })
+  const readAll = () =>
+    calls.filter(
+      (c) => c.url.pathname.endsWith('/step-readings') && !c.url.searchParams.has('from')
+    )
+
+  it('says the health app, since when, and when the device-connected Bits were paid', async () => {
+    status = { ...status, deviceEarnPaidAt: '2026-12-09T09:00:00Z' }
+    render()
+    const section = await region()
+    expect(within(section).getByText('Connected')).toBeTruthy()
+    expect(within(section).getByText(/^Health Connect, since 9 Dec 2026/)).toBeTruthy()
+    expect(within(section).getByText(/^Last data 9 Dec 2026/)).toBeTruthy()
+    expect(within(section).getByText(/^Device-connected Bits paid 9 Dec 2026/)).toBeTruthy()
+    expect(readAll()).toHaveLength(0)
+  })
+
+  it('calls HealthKit Apple Health', async () => {
+    status = { ...status, platform: 'HEALTHKIT' }
+    render()
+    expect(await screen.findByText(/^Apple Health, since/)).toBeTruthy()
+  })
+
+  it('says when a connection ended, and nothing of one that never was', async () => {
+    status = { connected: false, disconnectedAt: '2026-12-09T11:00:00Z' }
+    render()
+    const section = await region()
+    expect(within(section).getByText('Not connected')).toBeTruthy()
+    expect(within(section).getByText(/^Ended 9 Dec 2026/)).toBeTruthy()
+    expect(within(section).queryByText(/since|paid|Last data/)).toBeNull()
+    expect(within(section).queryByRole('button', { name: 'Disconnect' })).toBeNull()
+  })
+
+  it('says only "Not connected" of a member who never connected', async () => {
+    status = { connected: false }
+    render()
+    const section = await region()
+    await waitFor(() => expect(readAll()).toHaveLength(1))
+    expect(section.textContent).toBe('ConnectionNot connected')
+  })
+
+  it('lists each change with who made it, and the reason when the team did', async () => {
+    status = {
+      connected: false,
+      connectionHistory: [
+        {
+          id: 'e4',
+          action: 'DISCONNECTED',
+          actorKind: 'TEAM',
+          actorName: null,
+          reason: 'Made-up steps',
+          occurredAt: '2026-12-09T13:00:00Z',
+        },
+        {
+          id: 'e3',
+          action: 'DISCONNECTED',
+          actorKind: 'TEAM',
+          actorName: 'Operator',
+          reason: 'Shared account',
+          occurredAt: '2026-12-09T12:00:00Z',
+        },
+        {
+          id: 'e2',
+          action: 'PLATFORM_CHANGED',
+          platform: 'HEALTHKIT',
+          actorKind: 'MEMBER',
+          occurredAt: '2026-12-09T11:00:00Z',
+        },
+        {
+          id: 'e1',
+          action: 'CONNECTED',
+          platform: 'HEALTH_CONNECT',
+          actorKind: 'MEMBER',
+          occurredAt: '2026-12-09T10:00:00Z',
+        },
+      ],
+    }
+    render()
+    const items = within(await screen.findByRole('list', { name: 'Connection history' }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent!.replace(/^.*? — /, ''))
+    expect(items).toEqual([
+      'Disconnected by a former team member: Made-up steps',
+      'Disconnected by Operator: Shared account',
+      'Changed to Apple Health by the member',
+      'Connected with Health Connect by the member',
+    ])
+  })
+
+  const LINE = 'Steps on this account were entered by the test feed.'
+  const fed = { date: THIS_MONTH, sourceId: 'simulated', provider: 'simulated' }
+  const phoned = { date: THIS_MONTH, sourceId: 'phone', provider: 'device' }
+
+  it('explains "Not connected" when the steps came from the test feed', async () => {
+    status = { connected: false }
+    allReadings = [fed]
+    render()
+    expect(await screen.findByText(LINE)).toBeTruthy()
+  })
+
+  it.each([
+    ['a phone has sent readings too', false, [fed, phoned]],
+    ['the member is connected', true, [fed]],
+    ['there are no readings', false, []],
+  ])('does not say the test feed entered them when %s', async (_, connected, readings) => {
+    status = { connected }
+    allReadings = readings
+    render()
+    await region()
+    await waitFor(() => expect(readAll()).toHaveLength(connected ? 0 : 1))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByText(LINE)).toBeNull()
+  })
+
+  it('offers Disconnect only with steps.correct', async () => {
+    permissions = ['steps.read']
+    render()
+    await region()
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull()
+  })
+
+  it('disconnects with a required reason, saying first what will happen', async () => {
+    const user = userEvent.setup()
+    render()
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText(
+        "This stops this member's phone from sending steps. Days, streaks and rewards they already have are kept. The member can connect again from the app."
+      )
+    ).toBeTruthy()
+    const submit = within(dialog).getByRole('button', { name: 'Disconnect' })
+    expect((submit as HTMLButtonElement).disabled).toBe(true)
+    await user.type(within(dialog).getByLabelText('Reason (required)'), '  ')
+    expect((submit as HTMLButtonElement).disabled).toBe(true)
+    await user.type(within(dialog).getByLabelText('Reason (required)'), 'Shared account ')
+    write = () => {
+      status = { connected: false, disconnectedAt: '2026-12-09T11:00:00Z' }
+      return json(200, status)
+    }
+    await user.click(submit)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(writes()[0].url.pathname).toBe('/api/admin/users/u1/step-connection/disconnect')
+    expect(writes()[0].body).toEqual({ reason: 'Shared account' })
+    expect(await screen.findByText('Not connected')).toBeTruthy()
+  })
+
+  it("shows the server's refusal to disconnect as it comes", async () => {
+    const sentence = "The member's phone is not connected, so there is nothing to disconnect."
+    const user = userEvent.setup()
+    render()
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Reason (required)'), 'x')
+    write = () => {
+      status = { connected: false }
+      return refusal(422, 'BUSINESS_RULE_VIOLATION', sentence)
+    }
+    await user.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
+    expect(await within(dialog).findByText(sentence)).toBeTruthy()
+    // The card has caught up behind the dialog, and the refusal is still there to read.
+    expect(await screen.findByText('Not connected')).toBeTruthy()
+    expect(within(dialog).getByText(sentence)).toBeTruthy()
+  })
+})
+
 describe('the test feed', () => {
-  it('is offered only while the provider is simulated', async () => {
+  it('is offered only while the test feed is on', async () => {
     render()
     await screen.findByText('Connected')
     expect(screen.queryByRole('button', { name: 'Enter test steps' })).toBeNull()
@@ -337,6 +521,25 @@ describe('the test feed', () => {
     const status = await within(dialog).findByRole('status')
     expect(within(status).getByText('Counted')).toBeTruthy()
     expect(within(status).getByText(/6,200 of 5,000 steps — goal day/)).toBeTruthy()
+  })
+
+  it("is offered beside members' phones when the feed is on too", async () => {
+    settings = { ...SETTINGS, provider: 'device', simulated: true }
+    render()
+    expect(await screen.findByRole('button', { name: 'Enter test steps' })).toBeTruthy()
+  })
+
+  it('shows the 400 for a time too far ahead as it comes', async () => {
+    settings = { ...SETTINGS, provider: 'device', simulated: true }
+    const user = userEvent.setup()
+    render()
+    await user.click(await screen.findByRole('button', { name: 'Enter test steps' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Steps'), '100')
+    const sentence = 'A reading cannot be measured more than five minutes from now.'
+    write = () => refusal(400, 'VALIDATION_FAILED', sentence)
+    await user.click(within(dialog).getByRole('button', { name: 'Enter steps' }))
+    expect(await within(dialog).findByText(sentence)).toBeTruthy()
   })
 
   it('shows the 422 when the provider is not simulated', async () => {

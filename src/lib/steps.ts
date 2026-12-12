@@ -1,9 +1,11 @@
 import type {
   SettingsVersion,
+  StepConnectionEvent,
   StepCorrection,
   StepDay,
   StepReading,
   StepSettings,
+  StepStatus,
 } from '@/api/steps'
 import { formatDate, formatDateTime } from '@/lib/dates'
 
@@ -12,8 +14,15 @@ export const SWITCH_OFF_MEANS =
 export const SWITCH_ON_MEANS =
   'On: members see the step goal, days are judged against it and the earn can be claimed.'
 
-export const SIMULATED_BANNER =
-  "Test feed: steps on this server are entered by hand from the console. No member's device is connected."
+export const DEVICE_SOURCE =
+  "Steps come from members' own phones (Health Connect on Android, Apple Health on iPhone)."
+const TEST_FEED_USE =
+  "the team can enter steps by hand from a member's page. This is never on with live payments."
+/** The test feed running beside members' phones. */
+export const TEST_FEED_ALSO_BANNER = `Test feed is also on: ${TEST_FEED_USE}`
+/** The test feed as the only source. */
+export const TEST_FEED_BANNER = `Test feed is on: ${TEST_FEED_USE}`
+export const PHONES_CANNOT_CONNECT = "Members' phones cannot connect on this server."
 export const NO_PROVIDER_BANNER =
   'No step source is connected, so no member can reach the goal except by a correction.'
 
@@ -22,11 +31,19 @@ export const STARTS_TOMORROW =
 export const NOTHING_EARNED = 'Reaching the goal will earn nothing; it still counts for the streak.'
 
 /** What the provider line says. `none` is a state of its own, not a name. */
-export function providerText(settings: Pick<StepSettings, 'provider' | 'simulated'>): string {
-  if (!settings.provider || settings.provider === 'none') {
-    return NO_PROVIDER_BANNER
+export function providerText({ provider }: Pick<StepSettings, 'provider'>): string {
+  switch (provider) {
+    case 'device':
+      return DEVICE_SOURCE
+    case 'simulated':
+      return PHONES_CANNOT_CONNECT
+    case undefined:
+    case '':
+    case 'none':
+      return NO_PROVIDER_BANNER
+    default:
+      return `Step source: ${provider}.`
   }
-  return `Step source: ${settings.provider}.`
 }
 
 export function earnsNothing(v: Pick<SettingsVersion, 'goalBits' | 'goalCarrotsMinor'>): boolean {
@@ -196,6 +213,48 @@ export function reversalText(outcome: StepCorrection['reversalOutcome']): string
       return ''
   }
 }
+
+// ---- The phone connection ----------------------------------------------------------------
+
+type Platform = NonNullable<StepStatus['platform']>
+
+export const PLATFORM_TEXT: Record<Platform, string> = {
+  HEALTH_CONNECT: 'Health Connect',
+  HEALTHKIT: 'Apple Health',
+}
+
+/** One line of the connection history, without its time and reason. */
+export function connectionEventText(event: StepConnectionEvent): string {
+  const app = event.platform ? PLATFORM_TEXT[event.platform] : ''
+  const what =
+    event.action === 'CONNECTED'
+      ? `Connected${app ? ` with ${app}` : ''}`
+      : event.action === 'PLATFORM_CHANGED'
+        ? `Changed to ${app}`
+        : 'Disconnected'
+  return `${what} by ${event.actorKind === 'TEAM' ? staffName(event.actorName) : 'the member'}`
+}
+
+/** Where a reading came from; an unknown provider is shown by its own name. */
+export function readingOriginText(provider: string): string {
+  return provider === 'device' ? 'Phone' : provider === 'simulated' ? 'Test feed' : provider
+}
+
+/**
+ * Whether to say a member's steps were entered by the test feed: not connected, at least one
+ * test-feed reading and none from a phone.
+ */
+export function enteredByTestFeed(connected: boolean, readings: StepReading[]): boolean {
+  return (
+    !connected &&
+    readings.some((r) => r.provider === 'simulated') &&
+    !readings.some((r) => r.provider === 'device')
+  )
+}
+
+export const ENTERED_BY_TEST_FEED = 'Steps on this account were entered by the test feed.'
+export const DISCONNECT_CONFIRM =
+  "This stops this member's phone from sending steps. Days, streaks and rewards they already have are kept. The member can connect again from the app."
 
 export const TEST_FEED_NOTE =
   'A test tool: this enters steps on a test server by hand. A real member app never does this.'
