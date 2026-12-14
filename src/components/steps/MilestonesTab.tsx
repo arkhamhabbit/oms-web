@@ -41,6 +41,7 @@ import { formatDateTime } from '@/lib/dates'
 import {
   AWARD_STATUS_TEXT,
   MILESTONE_ENDED_REWARD,
+  MILESTONE_NAME_HELP,
   MILESTONE_ONCE,
   MILESTONE_REMOVE_WARNING,
   MILESTONE_REWARD_HELP,
@@ -111,6 +112,7 @@ export function MilestonesTab() {
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground">
                     <th className="py-1 pr-3">Streak</th>
+                    <th className="pr-3">Name</th>
                     <th className="pr-3">Reward</th>
                     <th className="pr-3">Paid</th>
                     <th className="pr-3">Missed</th>
@@ -121,6 +123,7 @@ export function MilestonesTab() {
                   {rows.map((m) => (
                     <tr key={m.id} className="border-t align-top">
                       <td className="py-2 pr-3 font-medium">{daysText(m.dayCount)}</td>
+                      <td className="py-2 pr-3">{m.name || '—'}</td>
                       <td className="pr-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link to={`/rewards/${m.rewardId}`} className="underline">
@@ -211,6 +214,7 @@ function MilestoneDialog({
   })
   const [dayText, setDayText] = React.useState(existing?.dayCount ? String(existing.dayCount) : '')
   const [rewardId, setRewardId] = React.useState(existing?.rewardId ?? '')
+  const [name, setName] = React.useState(existing?.name ?? '')
   const [notice, setNotice] = React.useState<Notice | undefined>()
   const days = /^\d+$/.test(dayText.trim()) ? Number.parseInt(dayText.trim(), 10) : null
   const options = rewards.data?.content ?? []
@@ -223,7 +227,12 @@ function MilestoneDialog({
     }
     setNotice(undefined)
     save
-      .mutateAsync({ dayCount: days, rewardId })
+      // Blank means no name: left out of a new milestone, sent as null to clear an existing one.
+      .mutateAsync({
+        dayCount: days,
+        rewardId,
+        name: name.trim() || (existing ? null : undefined),
+      })
       .then(() => {
         toast.success(existing ? 'Milestone saved' : 'Milestone added')
         onClose()
@@ -254,6 +263,16 @@ function MilestoneDialog({
               The number of days in a row a member must reach the goal.
             </p>
             {dayChanged && <p className="text-sm">{dayCountChangeWarning(days!)}</p>}
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="milestone-name">Name (optional)</Label>
+            <Input
+              id="milestone-name"
+              maxLength={40}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{MILESTONE_NAME_HELP}</p>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="milestone-reward">Reward</Label>

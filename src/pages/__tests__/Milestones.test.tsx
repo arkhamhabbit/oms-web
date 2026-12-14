@@ -213,7 +213,7 @@ describe('the milestones tab', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(writes()[0].method).toBe('PUT')
-    expect(writes()[0].body).toEqual({ dayCount: 10, rewardId: 'r1', version: 2 })
+    expect(writes()[0].body).toEqual({ dayCount: 10, rewardId: 'r1', name: null, version: 2 })
   })
 
   it("shows the server's 422 sentence as it comes", async () => {
@@ -226,6 +226,47 @@ describe('the milestones tab', () => {
     write = () => refusal(422, 'BUSINESS_RULE_VIOLATION', 'A milestone for 7 days already exists.')
     await user.click(within(dialog).getByRole('button', { name: 'Add milestone' }))
     expect(await within(dialog).findByText('A milestone for 7 days already exists.')).toBeTruthy()
+  })
+
+  it("shows a milestone's name, and adds one with a name", async () => {
+    milestones = [M2, { ...M7, name: '1 Week Streak' }]
+    const user = await openMilestones()
+    const rows = screen.getAllByRole('row')
+    expect(within(rows[1]).getByText('—')).toBeTruthy()
+    expect(within(rows[2]).getByText('1 Week Streak')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Add milestone' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText(
+        "Shown to members in place of '7-day streak', for example '1 Week Streak'."
+      )
+    ).toBeTruthy()
+    await user.type(within(dialog).getByLabelText('Streak (days)'), '30')
+    const name = within(dialog).getByLabelText('Name (optional)')
+    expect(name.getAttribute('maxlength')).toBe('40')
+    await user.type(name, '  One Month  ')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Reward' }))
+    await user.click(await screen.findByRole('option', { name: 'Month streak' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add milestone' }))
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect(writes()[0].body).toEqual({ dayCount: 30, rewardId: 'r3', name: 'One Month' })
+  })
+
+  it("clears a name by saving it blank, and shows the server's refusal of one", async () => {
+    milestones = [M2, { ...M7, name: '1 Week Streak' }]
+    const user = await openMilestones()
+    await user.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    const dialog = await screen.findByRole('dialog')
+    const name = within(dialog).getByLabelText('Name (optional)') as HTMLInputElement
+    expect(name.value).toBe('1 Week Streak')
+    await user.clear(name)
+    write = () =>
+      refusal(400, 'VALIDATION_FAILED', 'Some fields are wrong.', [
+        { field: 'name', message: 'That name will not do.' },
+      ] as never)
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await within(dialog).findByText(/That name will not do\./)).toBeTruthy()
+    expect(writes()[0].body).toEqual({ dayCount: 7, rewardId: 'r1', name: null, version: 2 })
   })
 
   it('confirms a removal with what happens to the owed', async () => {
