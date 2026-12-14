@@ -73,7 +73,10 @@ export function MilestonesTab() {
       .finally(() => setRemoving(undefined))
   }
 
-  const rows = [...(list.data ?? [])].sort((a, b) => (a.dayCount ?? 0) - (b.dayCount ?? 0))
+  // The list holds removed milestones too; only live ones can be edited or removed.
+  const all = [...(list.data ?? [])].sort((a, b) => (a.dayCount ?? 0) - (b.dayCount ?? 0))
+  const rows = all.filter((m) => !m.removedAt)
+  const removed = all.filter((m) => m.removedAt)
 
   return (
     <div className="flex max-w-4xl flex-col gap-4">
@@ -174,6 +177,8 @@ export function MilestonesTab() {
         </CardContent>
       </Card>
 
+      {removed.length > 0 && <RemovedCard milestones={removed} onAwards={setAwardsOf} />}
+
       {awardsOf && <AwardsCard key={awardsOf.id} milestone={awardsOf} />}
 
       {editing && (
@@ -195,6 +200,48 @@ export function MilestonesTab() {
         <p>{MILESTONE_REMOVE_WARNING}</p>
       </ConfirmDialog>
     </div>
+  )
+}
+
+/** Removed milestones: what they were and who removed them. Nothing here can be changed. */
+function RemovedCard({
+  milestones,
+  onAwards,
+}: {
+  milestones: Milestone[]
+  onAwards: (milestone: Milestone) => void
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Removed</CardTitle>
+        <CardDescription>These pay nothing more.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul aria-label="Removed milestones" className="text-sm">
+          {milestones.map((m) => (
+            <li key={m.id} className="flex items-start gap-3 border-t py-2">
+              <div className="flex-1">
+                <p>
+                  <span className="font-medium">{daysText(m.dayCount)}</span>
+                  {m.name ? ` · ${m.name}` : ''} ·{' '}
+                  <Link to={`/rewards/${m.rewardId}`} className="underline">
+                    {m.rewardName}
+                  </Link>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Removed by {staffName(m.removedByName)} on {formatDateTime(m.removedAt)} · Paid{' '}
+                  {m.paid ?? 0}
+                </p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => onAwards(m)}>
+                Awards
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   )
 }
 
