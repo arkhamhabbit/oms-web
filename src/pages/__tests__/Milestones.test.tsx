@@ -1,7 +1,7 @@
 import { calls, json, refusal, resetFetch, respondWith } from '@/test/fake-fetch'
 import { installRadixPolyfills } from '@/test/polyfills'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render as rtlRender, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render as rtlRender, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BreadcrumbProvider } from '@/layouts/breadcrumb-context'
 import RewardDetailPage from '@/pages/RewardDetailPage'
 import StepsPage from '@/pages/StepsPage'
+import { formatDateTime } from '@/lib/dates'
 import { endUsedByWarning, usedByText } from '@/lib/steps'
 
 installRadixPolyfills()
@@ -267,6 +268,50 @@ describe('the milestones tab', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await within(dialog).findByText(/That name will not do\./)).toBeTruthy()
     expect(writes()[0].body).toEqual({ dayCount: 7, rewardId: 'r1', name: null, version: 2 })
+  })
+
+  it('keeps a removed milestone out of the table and lists it below, read-only', async () => {
+    const gone = {
+      ...M7,
+      id: 'm30',
+      dayCount: 30,
+      name: 'One Month',
+      rewardName: 'Month streak',
+      paid: 2,
+      removedAt: '2026-12-14T16:00:17Z',
+      removedByName: 'Operator',
+    }
+    milestones = [M2, M7, gone]
+    const user = await openMilestones()
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(3)
+    expect(within(table).queryByText('30 days')).toBeNull()
+    expect(within(table).getAllByRole('button', { name: 'Edit' })).toHaveLength(2)
+    expect(within(table).getAllByRole('button', { name: 'Remove' })).toHaveLength(2)
+
+    const list = screen.getByRole('list', { name: 'Removed milestones' })
+    expect(within(list).getByText('30 days')).toBeTruthy()
+    expect(list.textContent).toContain('One Month')
+    expect(list.textContent).toContain(
+      `Removed by Operator on ${formatDateTime('2026-12-14T16:00:17Z')} · Paid 2`
+    )
+    expect(within(list).queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(within(list).queryByRole('button', { name: 'Remove' })).toBeNull()
+    await user.click(within(list).getByRole('button', { name: 'Awards' }))
+    expect(await screen.findByText('Awards — the 30-day milestone')).toBeTruthy()
+  })
+
+  it('has no Removed list when none are removed, and says so when none are live', async () => {
+    const user = userEvent.setup()
+    milestones = [{ ...M7, removedAt: '2026-12-14T16:00:17Z', removedByName: null }]
+    render()
+    await user.click(await screen.findByRole('tab', { name: 'Streak milestones' }))
+    expect(await screen.findByText('No milestones yet.')).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Removed milestones' })).toBeTruthy()
+    cleanup()
+    milestones = [M7]
+    await openMilestones()
+    expect(screen.queryByRole('list', { name: 'Removed milestones' })).toBeNull()
   })
 
   it('confirms a removal with what happens to the owed', async () => {
