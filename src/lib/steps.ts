@@ -88,6 +88,8 @@ export const SETTING_LABELS: Record<keyof typeof SETTING_HELP, string> = {
 
 export const MILESTONE_REWARD_HELP =
   "A milestone's reward must be 'given by hand or milestone only', so members get it only by reaching the streak. Create one in Rewards first."
+export const MILESTONE_NAME_HELP =
+  "Shown to members in place of '7-day streak', for example '1 Week Streak'."
 export const MILESTONE_ONCE =
   'Each member is paid a milestone once, ever — not again on a later streak.'
 export const MILESTONE_REMOVE_WARNING =

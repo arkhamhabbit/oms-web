@@ -93,7 +93,7 @@ export function useStepSwitchMutation() {
 export function useSaveMilestoneMutation(existing: Milestone | undefined) {
   const invalidate = useInvalidateSteps()
   return useMutation({
-    mutationFn: (body: { dayCount: number; rewardId: string }) =>
+    mutationFn: (body: { dayCount: number; rewardId: string; name?: string | null }) =>
       existing
         ? unwrap<Milestone>(
             api.PUT('/api/admin/steps/milestones/{id}', {
