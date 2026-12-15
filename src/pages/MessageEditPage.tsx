@@ -417,20 +417,21 @@ function EditForm({
             <VariablesPanel variables={variables ?? []} disabled={!canManage} onInsert={insert} />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Preview</CardTitle>
-            <CardDescription>With sample values; it follows what you type.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isEmail ? (
-              <EmailPreview preview={previewCall.data} pending={previewCall.isPending} />
-            ) : (
-              <PushPreview preview={previewCall.data} />
-            )}
-          </CardContent>
-        </Card>
       </div>
+
+      <Card className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle className="text-base">Preview</CardTitle>
+          <CardDescription>With sample values; it follows what you type.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isEmail ? (
+            <EmailPreview preview={previewCall.data} pending={previewCall.isPending} />
+          ) : (
+            <PushPreview preview={previewCall.data} />
+          )}
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         open={testOpen}
