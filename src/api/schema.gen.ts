@@ -633,8 +633,9 @@ export interface paths {
          * Self-service password reset
          * @description Self-service password reset.
          *
-         *      <p>Returns the same body whether or not the email matches a member — see {@link com.oms.service.team.controller.admin.AdminAuthController  GenericAcknowledgement}. The link is logged by the email sender; it is deliberately not in the
-         *      response, because this endpoint is unauthenticated and anyone could call it for anyone.
+         *      <p>Returns the same body whether or not the email matches a member — see {@link com.oms.service.team.controller.admin.AdminAuthController  GenericAcknowledgement}. The link goes only by email (the ADMIN_PASSWORD_RESET message, 2.22);
+         *      it is deliberately not in the response, because this endpoint is unauthenticated and anyone
+         *      could call it for anyone.
          *
          *     **No authentication required.** Someone who has forgotten their password cannot authenticate.
          */
@@ -2183,6 +2184,276 @@ export interface paths {
          */
         get: operations["membershipEffectiveMembershipVersion"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every message, in the catalogue's order: push notifications, then the staff emails, the member
+         *      emails, and the shared email header and footer.
+         * @description Every message, in the catalogue's order: push notifications, then the staff emails, the member
+         *      emails, and the shared email header and footer. Each with whether it is on, whether its words
+         *      are edited or the original, its revision, and who last changed it and when.
+         *
+         *     **Requires permission:** `messages.read`.
+         */
+        get: operations["messageListMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One message: its current title (subject) and body, its variables, its original and its limits.
+         * @description One message: its current title (subject) and body, its variables, its original and its limits.
+         *      404 for a channel and type the catalogue does not have.
+         *
+         *     **Requires permission:** `messages.read`.
+         */
+        get: operations["messageGetMessage"];
+        /**
+         * <b>Saves new words</b> as the next revision; the body is stored exactly as sent, never tidied.
+         * @description <b>Saves new words</b> as the next revision; the body is stored exactly as sent, never tidied.
+         *      <b>Refuses</b> a stale <code>version</code> (409 <code>VERSION_CONFLICT</code>) before anything else;
+         *      then (400, a sentence per problem in <code>fieldErrors</code>, on <code>title</code> or <code>body</code>,
+         *      naming the line in an email body): a variable the message does not offer; a required variable
+         *      not used; a variable where it cannot stand (a tag, a <code>&lt;style&gt;</code> block, a non-link variable
+         *      beginning a link, a table in a subject); a push title over 50 characters or a body over 150, or
+         *      either holding markup; an empty subject or one over 200 characters or on two lines; an email
+         *      body over 100,000 characters or empty; and in an email body <code>&lt;script&gt;</code>, <code>&lt;iframe&gt;</code>,
+         *      <code>&lt;object&gt;</code>, <code>&lt;embed&gt;</code>, <code>&lt;form&gt;</code>, any <code>on…</code> attribute and any <code>
+         *      javascript:</code> or <code>vbscript:</code> address — refused, never stripped. Audited.
+         *
+         *     **Requires permission:** `messages.manage`.
+         *
+         *     **Concurrency** — send back the `version` you read. If the record has been changed by someone else since, this returns **409 `VERSION_CONFLICT`** with a `version` field error and writes nothing. Re-read it, show the operator what moved, and submit again with the new `version`.
+         */
+        put: operations["messageSaveMessage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * <b>Renders unsaved words</b> with the message's sample values: for a push, the title and body;
+         *      for an email, the subject, the whole HTML with the header and footer in place, and the
+         *      plain-text part.
+         * @description <b>Renders unsaved words</b> with the message's sample values: for a push, the title and body;
+         *      for an email, the subject, the whole HTML with the header and footer in place, and the
+         *      plain-text part. Refused exactly as a save would be (400). Writes nothing.
+         *
+         *     **Requires permission:** `messages.read`.
+         */
+        post: operations["messagePreviewMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/restore-original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * <b>Restores the original</b>: a new revision copying the system's own wording.
+         * @description <b>Restores the original</b>: a new revision copying the system's own wording. 422 when it
+         *      already reads as the original; 409 for a stale <code>version</code>. Audited.
+         *
+         *     **Requires permission:** `messages.manage`.
+         *
+         *     **Concurrency** — send back the `version` you read. If the record has been changed by someone else since, this returns **409 `VERSION_CONFLICT`** with a `version` field error and writes nothing. Re-read it, show the operator what moved, and submit again with the new `version`.
+         */
+        post: operations["messageRestoreMessageOriginal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * <b>Every revision of a message</b>, newest first, with who saved each and when.
+         * @description <b>Every revision of a message</b>, newest first, with who saved each and when.
+         *
+         *     **Requires permission:** `messages.read`.
+         */
+        get: operations["messageListMessageRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/revisions/{revision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * <b>One revision</b>, with its body.
+         * @description <b>One revision</b>, with its body. 404 for a revision the message does not have.
+         *
+         *     **Requires permission:** `messages.read`.
+         */
+        get: operations["messageGetMessageRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/revisions/{revision}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * <b>Restores a revision</b>: a new revision copying it.
+         * @description <b>Restores a revision</b>: a new revision copying it. 422 when it is already the current one;
+         *      409 for a stale <code>version</code>. Audited.
+         *
+         *     **Requires permission:** `messages.manage`.
+         *
+         *     **Concurrency** — send back the `version` you read. If the record has been changed by someone else since, this returns **409 `VERSION_CONFLICT`** with a `version` field error and writes nothing. Re-read it, show the operator what moved, and submit again with the new `version`.
+         */
+        post: operations["messageRestoreMessageRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * <b>Switches a message on or off</b> for everyone.
+         * @description <b>Switches a message on or off</b> for everyone. A push type's switch is the notification
+         *      settings' own (it moves their version too). 422 for one that cannot be switched off: the
+         *      verification code, the invite and the reset (signing in depends on them), the header and the
+         *      footer. 409 for a stale <code>version</code>. Audited.
+         *
+         *     **Requires permission:** `messages.manage`.
+         *
+         *     **Concurrency** — send back the `version` you read. If the record has been changed by someone else since, this returns **409 `VERSION_CONFLICT`** with a `version` field error and writes nothing. Re-read it, show the operator what moved, and submit again with the new `version`.
+         */
+        put: operations["messageSwitchMessage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/{channel}/{type}/test-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * <b>Sends a test of an email to the signed-in admin's own address</b> — never to an address
+         *      typed in: there is no field for one.
+         * @description <b>Sends a test of an email to the signed-in admin's own address</b> — never to an address
+         *      typed in: there is no field for one. With the sample values; the unsaved title and body when
+         *      both are given (refused as a save would be), else the saved words. Recorded. With mail switched
+         *      off in this environment it is recorded and answered NOT_SENT, with why. A push notification has
+         *      no test send (422): it would need a phone the storefront registered for the admin.
+         *
+         *     **Requires permission:** `messages.manage`.
+         */
+        post: operations["messageTestSendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/messages/email-layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * <b>The email layout</b>: the four options for the order table and the page around an email.
+         * @description <b>The email layout</b>: the four options for the order table and the page around an email.
+         *
+         *     **Requires permission:** `messages.read`.
+         */
+        get: operations["messageGetEmailLayout"];
+        /**
+         * <b>Saves the email layout</b>, whole.
+         * @description <b>Saves the email layout</b>, whole. 409 for a stale <code>version</code>; 400 with a sentence per
+         *      wrong option (a colour not #rrggbb, a font list with other characters). Audited.
+         *
+         *     **Requires permission:** `messages.manage`.
+         *
+         *     **Concurrency** — send back the `version` you read. If the record has been changed by someone else since, this returns **409 `VERSION_CONFLICT`** with a `version` field error and writes nothing. Re-read it, show the operator what moved, and submit again with the new `version`.
+         */
+        put: operations["messageUpdateEmailLayout"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7031,6 +7302,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{userId}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A member's emails (2.22), newest first: each message OMS decided for them (welcome, order
+         *      confirmed / shipped / delivered / cancelled, reward received), the template revision used and
+         *      whether the original stood in for an edited one that could not be rendered, and what became of
+         *      it — SENT; FAILED with the mail server's sentence; NOT_SENT with why (mail off here, the
+         *      message switched off, no verified address, account inactive, opted out); PENDING while waiting
+         *      or retrying. 404 for no live account.
+         * @description A member's emails (2.22), newest first: each message OMS decided for them (welcome, order
+         *      confirmed / shipped / delivered / cancelled, reward received), the template revision used and
+         *      whether the original stood in for an edited one that could not be rendered, and what became of
+         *      it — SENT; FAILED with the mail server's sentence; NOT_SENT with why (mail off here, the
+         *      message switched off, no verified address, account inactive, opted out); PENDING while waiting
+         *      or retrying. 404 for no live account.
+         *
+         *     **Requires permission:** `notifications.read`.
+         */
+        get: operations["notificationListMemberEmails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{userId}/notification-status": {
         parameters: {
             query?: never;
@@ -8842,6 +9145,30 @@ export interface components {
             withdrawnBy?: string;
         };
         /**
+         * @description The email layout: the look of the <code>{{orderItems</code>}} table and of the page around an email
+         *      whose body is not a whole HTML document.
+         */
+        EmailLayoutResponse: {
+            /** @description a CSS font list */
+            fontFamily?: string;
+            /** @description #rrggbb: the table's heading row */
+            headerBackground?: string;
+            /** @description #rrggbb: the lines between the table's rows */
+            ruleColor?: string;
+            /** @description #rrggbb */
+            textColor?: string;
+            /**
+             * Format: date-time
+             * @description when it last changed
+             */
+            updatedAt?: string;
+            /**
+             * Format: int64
+             * @description send it back with an update
+             */
+            version?: number;
+        };
+        /**
          * @description The machine-readable error code. Branch on this, never on `message`. The catalog in the API description says what each one means and which fields it populates.
          * @enum {unknown}
          */
@@ -9470,6 +9797,71 @@ export interface components {
             /** Format: int32 */
             width?: number;
         };
+        /** @description One email OMS decided for a member (2.22). */
+        MemberEmailResponse: {
+            /** @description where it went; null until the first attempt */
+            address?: string | null;
+            /**
+             * Format: int32
+             * @description how many sends were tried
+             */
+            attempts?: number;
+            /**
+             * Format: date-time
+             * @description when it was sent, failed or given up
+             */
+            concludedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description when OMS decided it
+             */
+            decidedAt?: string;
+            /** @description whether the original stood in for an edited template that could not be rendered */
+            fellBack?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description the reward it is about, for REWARD_RECEIVED
+             */
+            memberRewardId?: string | null;
+            /**
+             * @description WELCOME, ORDER_CONFIRMED, ORDER_SHIPPED, ORDER_DELIVERED, ORDER_CANCELLED or
+             *          REWARD_RECEIVED
+             */
+            messageType?: string;
+            /** @description the message's name, as the Messages page shows it */
+            name?: string;
+            /**
+             * Format: date-time
+             * @description PENDING only: when it is tried (again)
+             */
+            nextAttemptAt?: string | null;
+            /**
+             * Format: uuid
+             * @description the order it is about, for an order email
+             */
+            orderId?: string | null;
+            /**
+             * @description NOT_SENT only: MAIL_OFF, MESSAGE_OFF, NO_VERIFIED_EMAIL, ACCOUNT_INACTIVE,
+             *          OPTED_OUT
+             * @enum {string|null}
+             */
+            reason?: "MAIL_OFF" | "MESSAGE_OFF" | "NO_VERIFIED_EMAIL" | "ACCOUNT_INACTIVE" | "OPTED_OUT" | null;
+            /** @description why, in words: the mail server's reply on a failure, the reason when not sent */
+            sentence?: string | null;
+            /**
+             * @description PENDING (waiting, or retrying after a temporary failure), SENT, FAILED, NOT_SENT
+             * @enum {string}
+             */
+            state?: "PENDING" | "SENT" | "FAILED" | "NOT_SENT";
+            /**
+             * Format: int32
+             * @description the revision of the message's words used; null when the original stood
+             *          in, or before the first attempt
+             */
+            templateRevision?: number | null;
+        };
         /** @description A member's notification choice and phone, as OMS holds them. */
         MemberNotificationStatusResponse: {
             /**
@@ -9577,6 +9969,123 @@ export interface components {
             variantId?: string;
             /** Format: int64 */
             version?: number;
+        };
+        /**
+         * @description One message, whole: the list's fields, its current words, its variables, its original and its
+         *      limits.
+         */
+        MessageResponse: {
+            /** @enum {string} */
+            audience?: "MEMBER" | "STAFF" | "EVERY_EMAIL";
+            body?: string;
+            /** @description PLAIN (push) or HTML (email) */
+            bodyFormat?: string;
+            /**
+             * Format: int32
+             * @description the most characters its body may have
+             */
+            bodyLimit?: number;
+            /** Format: date-time */
+            changedAt?: string | null;
+            /** Format: uuid */
+            changedBy?: string | null;
+            changedByName?: string | null;
+            /** @enum {string} */
+            channel?: "PUSH" | "EMAIL";
+            description?: string;
+            edited?: boolean;
+            enabled?: boolean;
+            name?: string;
+            original?: components["schemas"]["WordsResponse"];
+            /** Format: int32 */
+            revision?: number;
+            switchable?: boolean;
+            title?: string;
+            /**
+             * Format: int32
+             * @description the most characters its title (subject) may have; 0 for the header and
+             *          footer, which have none
+             */
+            titleLimit?: number;
+            type?: string;
+            variables?: components["schemas"]["MessageVariableResponse"][];
+            /** Format: int64 */
+            version?: number;
+            whenSent?: string;
+        };
+        /** @description One message as the list shows it. */
+        MessageSummaryResponse: {
+            /**
+             * @description MEMBER, STAFF, or EVERY_EMAIL for the shared header and footer
+             * @enum {string}
+             */
+            audience?: "MEMBER" | "STAFF" | "EVERY_EMAIL";
+            /**
+             * Format: date-time
+             * @description when it was last saved, restored or switched; null if never since it was
+             *          seeded
+             */
+            changedAt?: string | null;
+            /**
+             * Format: uuid
+             * @description the team member who did; null likewise
+             */
+            changedBy?: string | null;
+            /**
+             * @description their name now (their email when they have none); null when the account no
+             *          longer exists
+             */
+            changedByName?: string | null;
+            /**
+             * @description PUSH or EMAIL; with <code>type</code>, the message's key in every path
+             * @enum {string}
+             */
+            channel?: "PUSH" | "EMAIL";
+            /** @description one line: what it is */
+            description?: string;
+            /** @description whether its current words differ from the original */
+            edited?: boolean;
+            /** @description whether it is sent now. A push type's switch is the notification settings' own */
+            enabled?: boolean;
+            /** @description the name the admin sees */
+            name?: string;
+            /**
+             * Format: int32
+             * @description its current revision; 1 is the original
+             */
+            revision?: number;
+            /**
+             * @description whether it can be switched off (not the verification code, the invite, the
+             *          reset, the header or the footer)
+             */
+            switchable?: boolean;
+            /** @description the message type, e.g. ORDER_CONFIRMED */
+            type?: string;
+            /**
+             * Format: int64
+             * @description send it back with a save, restore or switch; a mismatch is 409 <code>
+             *          VERSION_CONFLICT</code>
+             */
+            version?: number;
+            /** @description when it is sent, in words */
+            whenSent?: string;
+        };
+        /** @description One variable a message may use. */
+        MessageVariableResponse: {
+            description?: string;
+            /**
+             * @description TEXT (words), LINK (a link OMS builds — the only kind that may begin an <code>
+             *          href</code>), BLOCK (a table OMS builds: <code>{{orderItems</code>}}, only in an email body's text),
+             *          PART (the shared <code>{{header</code>}} / <code>{{footer</code>}}, only in an email body's text)
+             * @enum {string}
+             */
+            kind?: "TEXT" | "LINK" | "BLOCK" | "PART";
+            /** @description as written in a template: <code>{{name</code>}} */
+            name?: string;
+            /** @description a template must use it, in its title (subject) or body */
+            required?: boolean;
+            /** @description what a preview and a test send show; null for BLOCK and PART */
+            sample?: string | null;
         };
         /** @description A milestone come due for a member. */
         MilestoneAwardResponse: {
@@ -10808,6 +11317,35 @@ export interface components {
          *      exposes internals — <code>pageable</code>, <code>sort</code>, <code>numberOfElements</code> — that no client
          *      should be reading.
          */
+        PageResponseMemberEmailResponse: {
+            content?: components["schemas"]["MemberEmailResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        /**
+         * @description The paging envelope every paginated response uses.
+         *
+         *      <p>Lives in <code>platform</code> rather than in one domain's DTO folder. It carries no domain meaning
+         *      and every module needs it, so putting it in <code>team/dto/admin</code> — where it started, when team
+         *      was the only module — would make <code>catalog</code> import <code>team</code> to return a page of brands.
+         *      Domain packages depend on <code>platform</code> and never on each other; a shared envelope has to sit
+         *      where both can reach it.
+         *
+         *      <p>It is not an exception to "never share DTOs across surfaces". That rule is about
+         *      <i>representations</i> — the fields of a brand, of a member, of an order — where a shared type
+         *      leaks an admin-only field into an app-facing response. This type has no fields of its own; the
+         *      content it wraps is a per-surface DTO and stays one.
+         *
+         *      <p>Deliberately not Spring Data's <code>Page</code>, whose JSON form is unstable across versions and
+         *      exposes internals — <code>pageable</code>, <code>sort</code>, <code>numberOfElements</code> — that no client
+         *      should be reading.
+         */
         PageResponseMemberRewardResponse: {
             content?: components["schemas"]["MemberRewardResponse"][];
             /** Format: int32 */
@@ -11888,6 +12426,26 @@ export interface components {
             receivedOn?: string;
             supplierInvoiceNumber?: string;
         };
+        /** @description Words to preview, unsaved. */
+        PreviewMessageRequest: {
+            body: string;
+            title: string;
+        };
+        /** @description A message rendered with its sample values. */
+        PreviewResponse: {
+            /** @description push: the body; null for an email */
+            body?: string | null;
+            /** @description email: the whole email, header and footer in place; null for a push */
+            html?: string | null;
+            /** @description email: the subject; null for a push, empty for the header and footer */
+            subject?: string | null;
+            /** @description email: the plain-text part made from it; null for a push */
+            text?: string | null;
+            /** @description push: the title; null for an email */
+            title?: string | null;
+            /** @description what does not stop a save but the admin should know, e.g. Gmail clipping */
+            warnings?: string[];
+        };
         /** @description A variant's price for every tier. */
         PriceMatrixResponse: {
             baseSellingPrice?: components["schemas"]["MoneyPayload"];
@@ -12604,6 +13162,14 @@ export interface components {
              */
             versionId?: string;
         };
+        /** @description A restore: of a revision, or of the original. */
+        RestoreMessageRequest: {
+            /**
+             * Format: int64
+             * @description the message's <code>version</code> you read
+             */
+            version: number;
+        };
         /** @description Restoring an archived brand, category or product. One published schema across the three. */
         RestoreRequest: {
             /**
@@ -12612,6 +13178,60 @@ export interface components {
              *          VERSION_CONFLICT</code> and nothing is restored
              */
             version: number;
+        };
+        /** @description One revision, whole: the history's fields and its body. */
+        RevisionResponse: {
+            body?: string;
+            bodyFormat?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            createdBy?: string | null;
+            createdByName?: string | null;
+            current?: boolean;
+            original?: boolean;
+            /** Format: int32 */
+            restoredFrom?: number | null;
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            supersededAt?: string | null;
+            title?: string;
+        };
+        /** @description One revision in a message's history. */
+        RevisionSummaryResponse: {
+            /**
+             * Format: date-time
+             * @description when it was saved
+             */
+            createdAt?: string;
+            /**
+             * Format: uuid
+             * @description who saved it; null for the original
+             */
+            createdBy?: string | null;
+            /** @description their name now; null likewise, or when the account no longer exists */
+            createdByName?: string | null;
+            /** @description whether it is the words in use */
+            current?: boolean;
+            /** @description whether it is the system's own (revision 1) */
+            original?: boolean;
+            /**
+             * Format: int32
+             * @description the revision it copied, when made by a restore; null for an edit
+             */
+            restoredFrom?: number | null;
+            /**
+             * Format: int32
+             * @description 1 is the original
+             */
+            revision?: number;
+            /**
+             * Format: date-time
+             * @description when a later revision replaced it; null while current
+             */
+            supersededAt?: string | null;
+            title?: string;
         };
         /** @description Revoking a member's reward. */
         RevokeRequest: {
@@ -12943,6 +13563,18 @@ export interface components {
             id?: string;
             name?: string;
             systemRole?: boolean;
+        };
+        /** @description New words for a message: saved as they are, never tidied. */
+        SaveMessageRequest: {
+            /** @description plain text for a push; HTML for an email */
+            body: string;
+            /** @description a push's title or an email's subject; empty for the header and footer */
+            title: string;
+            /**
+             * Format: int64
+             * @description the message's <code>version</code> you read
+             */
+            version: number;
         };
         /**
          * @description Setting one (variant, tier) Bits option in a draft: spend <code>pointsAmount</code> Bits and
@@ -13816,6 +14448,15 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        /** @description Switches a message on or off for everyone. */
+        SwitchMessageRequest: {
+            enabled: boolean;
+            /**
+             * Format: int64
+             * @description the message's <code>version</code> you read
+             */
+            version: number;
+        };
         TagResponse: {
             code?: string;
             /** Format: date-time */
@@ -13854,6 +14495,30 @@ export interface components {
             status?: "INVITED" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED";
             /** Format: int64 */
             version?: number;
+        };
+        /**
+         * @description A test send: unsaved words when both are given, else the saved ones. Always to the signed-in
+         *      admin's own address — there is no field for another.
+         */
+        TestSendRequest: {
+            body?: string;
+            title?: string;
+        };
+        /** @description What became of a test send. */
+        TestSendResponse: {
+            /**
+             * Format: uuid
+             * @description the record of the send
+             */
+            emailId?: string;
+            /**
+             * @description SENT; NOT_SENT when mail is switched off here (the sentence says so); FAILED
+             *          with the mail server's sentence
+             */
+            outcome?: string;
+            sentence?: string | null;
+            /** @description the signed-in admin's own address */
+            to?: string;
         };
         /** @description One tier's Bits option within a bulk set. */
         TierBitsOptionRequest: {
@@ -14314,6 +14979,25 @@ export interface components {
             welcomeForLegacy: boolean;
             /** Format: int64 */
             welcomePoints: number;
+        };
+        /** @description The email layout, whole. */
+        UpdateEmailLayoutRequest: {
+            /**
+             * @description 1–100 characters of letters, digits, spaces, commas, hyphens and single
+             *          quotes
+             */
+            fontFamily: string;
+            /** @description #rrggbb */
+            headerBackground: string;
+            /** @description #rrggbb */
+            ruleColor: string;
+            /** @description #rrggbb */
+            textColor: string;
+            /**
+             * Format: int64
+             * @description the <code>version</code> you read
+             */
+            version: number;
         };
         /** @description Editing an image. */
         UpdateImageRequest: {
@@ -15194,6 +15878,13 @@ export interface components {
              *          <code>VERSION_CONFLICT</code> and nothing is withdrawn
              */
             version: number;
+        };
+        /** @description The words of a message, as an original or a revision. */
+        WordsResponse: {
+            /** @description plain text for a push; HTML for an email, exactly as saved */
+            body?: string;
+            /** @description a push's title, an email's subject; empty for the header and footer */
+            title?: string;
         };
     };
     responses: never;
@@ -16961,10 +17652,10 @@ export interface operations {
                  *     - `orders.order.refund_retried` — Historical (retired in 0.14): an admin restarted the automatic refund attempts. The press is now orders.order.refund_initiated.
                  *     - `orders.order.refunded` — Historical (retired in 0.14): a refund settled at the gateway. Now orders.order.refund_processed.
                  */
-                action?: "app_settings.record.updated" | "catalog.attribute.created" | "catalog.attribute.deactivated" | "catalog.attribute.reactivated" | "catalog.attribute.reordered" | "catalog.attribute.updated" | "catalog.attribute_group.created" | "catalog.attribute_group.deactivated" | "catalog.attribute_group.reactivated" | "catalog.attribute_group.reordered" | "catalog.attribute_group.updated" | "catalog.attribute_value.created" | "catalog.attribute_value.deactivated" | "catalog.attribute_value.reactivated" | "catalog.attribute_value.reordered" | "catalog.attribute_value.updated" | "catalog.brand.activated" | "catalog.brand.archived" | "catalog.brand.created" | "catalog.brand.published" | "catalog.brand.reordered" | "catalog.brand.restored" | "catalog.brand.unpublished" | "catalog.brand.updated" | "catalog.category.activated" | "catalog.category.archived" | "catalog.category.created" | "catalog.category.moved" | "catalog.category.published" | "catalog.category.reordered" | "catalog.category.restored" | "catalog.category.unpublished" | "catalog.category.updated" | "catalog.media.confirmed" | "catalog.media.created" | "catalog.media.deleted" | "catalog.media.failed" | "catalog.product.approved" | "catalog.product.archived" | "catalog.product.categories_changed" | "catalog.product.content_changed" | "catalog.product.created" | "catalog.product.customer_allowed" | "catalog.product.customer_disallowed" | "catalog.product.image_added" | "catalog.product.image_removed" | "catalog.product.image_updated" | "catalog.product.images_reordered" | "catalog.product.merchandising_changed" | "catalog.product.option_added" | "catalog.product.option_removed" | "catalog.product.options_reordered" | "catalog.product.published" | "catalog.product.rejected" | "catalog.product.restored" | "catalog.product.spec_cleared" | "catalog.product.spec_set" | "catalog.product.submitted" | "catalog.product.unpublished" | "catalog.product.updated" | "catalog.product.visibility_changed" | "catalog.tag.created" | "catalog.tag.deleted" | "catalog.tag.updated" | "catalog.variant.created" | "catalog.variant.default_changed" | "catalog.variant.discontinued" | "catalog.variant.image_added" | "catalog.variant.image_removed" | "catalog.variant.image_updated" | "catalog.variant.images_reordered" | "catalog.variant.merchandising_changed" | "catalog.variant.reinstated" | "catalog.variant.reordered" | "catalog.variant.spec_cleared" | "catalog.variant.spec_set" | "catalog.variant.updated" | "catalog.variant.visibility_changed" | "earn.rules_version.created" | "earn.rules_version.published" | "earn.rules_version.updated" | "earn.rules_version.withdrawn" | "identity.user.claimed" | "identity.user.created" | "identity.user.profile_applied" | "identity.user.reinstated" | "identity.user.role_granted" | "identity.user.role_revoked" | "identity.user.suspended" | "identity.user.updated" | "inventory.availability.reconciled" | "inventory.batch.created" | "inventory.movement.recorded" | "inventory.projection.rebuilt" | "inventory.stock.transferred" | "inventory.warehouse.created" | "inventory.warehouse.deactivated" | "inventory.warehouse.reactivated" | "inventory.warehouse.updated" | "invite.claim.processed" | "invite.claim.rejected" | "invite.intake.processed" | "invite.intake.rejected" | "invite.invite.added" | "invite.invite.expired" | "invite.invite.invalidated" | "invite.invite.issued" | "invite.invite.visited" | "invite.referral.attributed" | "invite.referral.blocked" | "membership.cycle_run.completed" | "membership.member_tier.set" | "membership.version.created" | "membership.version.published" | "membership.version.updated" | "membership.version.withdrawn" | "notifications.settings.updated" | "orders.intake.price_honoured" | "orders.order.cancelled" | "orders.order.capture_refused" | "orders.order.capture_repaired" | "orders.order.confirmation_failed" | "orders.order.confirmed" | "orders.order.delivered" | "orders.order.excess_payment" | "orders.order.expired" | "orders.order.late_capture" | "orders.order.link_payment_failed" | "orders.order.marked_paid" | "orders.order.note_added" | "orders.order.out_for_delivery" | "orders.order.packed" | "orders.order.payment_failed" | "orders.order.payment_link_cancel_failed" | "orders.order.payment_link_cancelled" | "orders.order.payment_link_ended" | "orders.order.payment_link_failed" | "orders.order.payment_link_issued" | "orders.order.payment_voided" | "orders.order.placed" | "orders.order.placed_by_admin" | "orders.order.price_honoured" | "orders.order.refund_failed" | "orders.order.refund_initiated" | "orders.order.refund_processed" | "orders.order.refund_requested" | "orders.order.refunded_manually" | "orders.order.shipped" | "orders.order.stock_held_again" | "orders.order.unpacked" | "orders.settings.published" | "pricing.bits_option.cleared" | "pricing.bits_option.set" | "pricing.price.cleared" | "pricing.price.set" | "pricing.version.created" | "pricing.version.published" | "pricing.version.updated" | "pricing.version.withdrawn" | "procurement.goods_receipt.posted" | "procurement.purchase_order.approved" | "procurement.purchase_order.cancelled" | "procurement.purchase_order.created" | "procurement.purchase_order.updated" | "procurement.supplier.created" | "procurement.supplier.deactivated" | "procurement.supplier.reactivated" | "procurement.supplier.updated" | "rewards.grant_batch.finished" | "rewards.grant_batch.started" | "rewards.member_reward.granted" | "rewards.member_reward.revoked" | "rewards.reward.activated" | "rewards.reward.created" | "rewards.reward.duplicated" | "rewards.reward.ended" | "rewards.reward.updated" | "shipping.settings.published" | "shipping.shipment.booked" | "shipping.shipment.booking_failed" | "shipping.shipment.cancelled" | "shipping.shipment.label_printed" | "shipping.shipment.status_changed" | "steps.connection.disconnected" | "steps.day.added" | "steps.day.removed" | "steps.milestone.created" | "steps.milestone.removed" | "steps.milestone.updated" | "steps.reading.simulated" | "steps.settings_version.replaced" | "steps.settings_version.scheduled" | "steps.switch.turned_off" | "steps.switch.turned_on" | "team.member.created" | "team.member.first_admin_reset" | "team.member.forced_logout" | "team.member.invite.accepted" | "team.member.invite.resent" | "team.member.password.changed" | "team.member.password_reset.completed" | "team.member.password_reset.requested" | "team.member.password_reset.triggered" | "team.member.profile.updated" | "team.member.roles.assigned" | "team.member.secured" | "team.member.status.changed" | "team.member.updated" | "team.restored_copy.secured" | "team.role.created" | "team.role.deleted" | "team.role.updated" | "orders.order.refund_needs_attention" | "orders.order.refund_retried" | "orders.order.refunded";
+                action?: "app_settings.record.updated" | "catalog.attribute.created" | "catalog.attribute.deactivated" | "catalog.attribute.reactivated" | "catalog.attribute.reordered" | "catalog.attribute.updated" | "catalog.attribute_group.created" | "catalog.attribute_group.deactivated" | "catalog.attribute_group.reactivated" | "catalog.attribute_group.reordered" | "catalog.attribute_group.updated" | "catalog.attribute_value.created" | "catalog.attribute_value.deactivated" | "catalog.attribute_value.reactivated" | "catalog.attribute_value.reordered" | "catalog.attribute_value.updated" | "catalog.brand.activated" | "catalog.brand.archived" | "catalog.brand.created" | "catalog.brand.published" | "catalog.brand.reordered" | "catalog.brand.restored" | "catalog.brand.unpublished" | "catalog.brand.updated" | "catalog.category.activated" | "catalog.category.archived" | "catalog.category.created" | "catalog.category.moved" | "catalog.category.published" | "catalog.category.reordered" | "catalog.category.restored" | "catalog.category.unpublished" | "catalog.category.updated" | "catalog.media.confirmed" | "catalog.media.created" | "catalog.media.deleted" | "catalog.media.failed" | "catalog.product.approved" | "catalog.product.archived" | "catalog.product.categories_changed" | "catalog.product.content_changed" | "catalog.product.created" | "catalog.product.customer_allowed" | "catalog.product.customer_disallowed" | "catalog.product.image_added" | "catalog.product.image_removed" | "catalog.product.image_updated" | "catalog.product.images_reordered" | "catalog.product.merchandising_changed" | "catalog.product.option_added" | "catalog.product.option_removed" | "catalog.product.options_reordered" | "catalog.product.published" | "catalog.product.rejected" | "catalog.product.restored" | "catalog.product.spec_cleared" | "catalog.product.spec_set" | "catalog.product.submitted" | "catalog.product.unpublished" | "catalog.product.updated" | "catalog.product.visibility_changed" | "catalog.tag.created" | "catalog.tag.deleted" | "catalog.tag.updated" | "catalog.variant.created" | "catalog.variant.default_changed" | "catalog.variant.discontinued" | "catalog.variant.image_added" | "catalog.variant.image_removed" | "catalog.variant.image_updated" | "catalog.variant.images_reordered" | "catalog.variant.merchandising_changed" | "catalog.variant.reinstated" | "catalog.variant.reordered" | "catalog.variant.spec_cleared" | "catalog.variant.spec_set" | "catalog.variant.updated" | "catalog.variant.visibility_changed" | "earn.rules_version.created" | "earn.rules_version.published" | "earn.rules_version.updated" | "earn.rules_version.withdrawn" | "identity.user.claimed" | "identity.user.created" | "identity.user.profile_applied" | "identity.user.reinstated" | "identity.user.role_granted" | "identity.user.role_revoked" | "identity.user.suspended" | "identity.user.updated" | "inventory.availability.reconciled" | "inventory.batch.created" | "inventory.movement.recorded" | "inventory.projection.rebuilt" | "inventory.stock.transferred" | "inventory.warehouse.created" | "inventory.warehouse.deactivated" | "inventory.warehouse.reactivated" | "inventory.warehouse.updated" | "invite.claim.processed" | "invite.claim.rejected" | "invite.intake.processed" | "invite.intake.rejected" | "invite.invite.added" | "invite.invite.expired" | "invite.invite.invalidated" | "invite.invite.issued" | "invite.invite.visited" | "invite.referral.attributed" | "invite.referral.blocked" | "membership.cycle_run.completed" | "membership.member_tier.set" | "membership.version.created" | "membership.version.published" | "membership.version.updated" | "membership.version.withdrawn" | "messages.layout.updated" | "messages.switch.turned_off" | "messages.switch.turned_on" | "messages.template.original_restored" | "messages.template.restored" | "messages.template.saved" | "notifications.settings.updated" | "orders.intake.price_honoured" | "orders.order.cancelled" | "orders.order.capture_refused" | "orders.order.capture_repaired" | "orders.order.confirmation_failed" | "orders.order.confirmed" | "orders.order.delivered" | "orders.order.excess_payment" | "orders.order.expired" | "orders.order.late_capture" | "orders.order.link_payment_failed" | "orders.order.marked_paid" | "orders.order.note_added" | "orders.order.out_for_delivery" | "orders.order.packed" | "orders.order.payment_failed" | "orders.order.payment_link_cancel_failed" | "orders.order.payment_link_cancelled" | "orders.order.payment_link_ended" | "orders.order.payment_link_failed" | "orders.order.payment_link_issued" | "orders.order.payment_voided" | "orders.order.placed" | "orders.order.placed_by_admin" | "orders.order.price_honoured" | "orders.order.refund_failed" | "orders.order.refund_initiated" | "orders.order.refund_processed" | "orders.order.refund_requested" | "orders.order.refunded_manually" | "orders.order.shipped" | "orders.order.stock_held_again" | "orders.order.unpacked" | "orders.settings.published" | "pricing.bits_option.cleared" | "pricing.bits_option.set" | "pricing.price.cleared" | "pricing.price.set" | "pricing.version.created" | "pricing.version.published" | "pricing.version.updated" | "pricing.version.withdrawn" | "procurement.goods_receipt.posted" | "procurement.purchase_order.approved" | "procurement.purchase_order.cancelled" | "procurement.purchase_order.created" | "procurement.purchase_order.updated" | "procurement.supplier.created" | "procurement.supplier.deactivated" | "procurement.supplier.reactivated" | "procurement.supplier.updated" | "rewards.grant_batch.finished" | "rewards.grant_batch.started" | "rewards.member_reward.granted" | "rewards.member_reward.revoked" | "rewards.reward.activated" | "rewards.reward.created" | "rewards.reward.duplicated" | "rewards.reward.ended" | "rewards.reward.updated" | "shipping.settings.published" | "shipping.shipment.booked" | "shipping.shipment.booking_failed" | "shipping.shipment.cancelled" | "shipping.shipment.label_printed" | "shipping.shipment.status_changed" | "steps.connection.disconnected" | "steps.day.added" | "steps.day.removed" | "steps.milestone.created" | "steps.milestone.removed" | "steps.milestone.updated" | "steps.reading.simulated" | "steps.settings_version.replaced" | "steps.settings_version.scheduled" | "steps.switch.turned_off" | "steps.switch.turned_on" | "team.member.created" | "team.member.first_admin_reset" | "team.member.forced_logout" | "team.member.invite.accepted" | "team.member.invite.resent" | "team.member.password.changed" | "team.member.password_reset.completed" | "team.member.password_reset.requested" | "team.member.password_reset.triggered" | "team.member.profile.updated" | "team.member.roles.assigned" | "team.member.secured" | "team.member.status.changed" | "team.member.updated" | "team.restored_copy.secured" | "team.role.created" | "team.role.deleted" | "team.role.updated" | "orders.order.refund_needs_attention" | "orders.order.refund_retried" | "orders.order.refunded";
                 actorId?: string;
                 entityId?: string;
-                entityType?: "app_settings" | "attribute" | "attribute_group" | "attribute_value" | "batch" | "brand" | "category" | "claim_intake" | "earn_rules_version" | "goods_receipt" | "invite" | "invite_intake" | "media" | "member_reward" | "member_tier" | "membership_cycle_run" | "membership_version" | "notification_settings" | "order" | "order_intake" | "order_settings_version" | "pricing_version" | "product" | "purchase_order" | "referral" | "reward" | "reward_grant_batch" | "role" | "shipment" | "shipping_settings_version" | "step_connection" | "step_day" | "step_goal_settings_version" | "step_goal_switch" | "step_milestone" | "step_reading" | "stock_availability" | "stock_level" | "stock_movement" | "stock_transfer" | "supplier" | "tag" | "team_member" | "team_securing_run" | "user" | "variant" | "warehouse";
+                entityType?: "app_settings" | "attribute" | "attribute_group" | "attribute_value" | "batch" | "brand" | "category" | "claim_intake" | "earn_rules_version" | "email_layout" | "goods_receipt" | "invite" | "invite_intake" | "media" | "member_reward" | "member_tier" | "membership_cycle_run" | "membership_version" | "message" | "notification_settings" | "order" | "order_intake" | "order_settings_version" | "pricing_version" | "product" | "purchase_order" | "referral" | "reward" | "reward_grant_batch" | "role" | "shipment" | "shipping_settings_version" | "step_connection" | "step_day" | "step_goal_settings_version" | "step_goal_switch" | "step_milestone" | "step_reading" | "stock_availability" | "stock_level" | "stock_movement" | "stock_transfer" | "supplier" | "tag" | "team_member" | "team_securing_run" | "user" | "variant" | "warehouse";
                 from?: string;
                 pageable: components["schemas"]["Pageable"];
                 to?: string;
@@ -22377,6 +23068,1005 @@ export interface operations {
             };
             /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageListMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageSummaryResponse"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageGetMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageSaveMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VERSION_CONFLICT` or `CONFLICT` — The `version` sent with an update is not the version stored — the record was changed by someone else since it was read. Nothing was written. Re-read the record, show the operator what changed, and submit again with the new `version`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messagePreviewMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `CONFLICT` — The request collided with current state for a reason other than a version mismatch: a duplicate natural key (a slug, a code, an email), or a database constraint the application did not catch first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageRestoreMessageOriginal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VERSION_CONFLICT` or `CONFLICT` — The `version` sent with an update is not the version stored — the record was changed by someone else since it was read. Nothing was written. Re-read the record, show the operator what changed, and submit again with the new `version`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageListMessageRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionSummaryResponse"][];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageGetMessageRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                revision: number;
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageRestoreMessageRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                revision: number;
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VERSION_CONFLICT` or `CONFLICT` — The `version` sent with an update is not the version stored — the record was changed by someone else since it was read. Nothing was written. Re-read the record, show the operator what changed, and submit again with the new `version`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageSwitchMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VERSION_CONFLICT` or `CONFLICT` — The `version` sent with an update is not the version stored — the record was changed by someone else since it was read. Nothing was written. Re-read the record, show the operator what changed, and submit again with the new `version`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageTestSendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: "PUSH" | "EMAIL";
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestSendResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `CONFLICT` — The request collided with current state for a reason other than a version mismatch: a duplicate natural key (a slug, a code, an email), or a database constraint the application did not catch first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageGetEmailLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailLayoutResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    messageUpdateEmailLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEmailLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailLayoutResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `VERSION_CONFLICT` or `CONFLICT` — The `version` sent with an update is not the version stored — the record was changed by someone else since it was read. Nothing was written. Re-read the record, show the operator what changed, and submit again with the new `version`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNSUPPORTED_MEDIA_TYPE` — The request body was sent with a `Content-Type` the endpoint does not read. Every endpoint that takes a body reads `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38969,6 +40659,75 @@ export interface operations {
             };
             /** @description `BUSINESS_RULE_VIOLATION` — The request was well-formed and the entities exist, but a domain rule forbids it — publishing a product with no price, archiving a brand products still reference, deleting media a tier badge uses ("This media is still used — tier badge on Sprout of ladder version Launch. Replace or remove it first."), issuing more stock than a location holds, restoring a category under an archived parent ("Restore the parent category first.") or a product under an archived brand ("Restore the brand first."), refunding through the gateway a payment that was never captured ("The payment was never captured, so there is nothing to refund.") or one whose gateway refund is under way ("A refund through the payment gateway is already in progress for this order. Refresh it to see where it stands."), refreshing a refund that is not under way ("This order has no refund in progress at the payment gateway to refresh."). Distinct from 400: nothing about the request is malformed. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` — An unhandled failure. The message is deliberately generic; `traceId` identifies the server log line that explains it. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notificationListMemberEmails: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMemberEmailResponse"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` — The request body could not be read, a field failed validation, a required header was absent, or a domain validation rule rejected an input the caller can correct, such as a tier colour ("Must be a colour written as #RRGGBB.") or a tier badge that does not exist or is a video ("Media <id> is a video; this takes an image."). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `AUTHENTICATION_FAILED` — No valid credential. Either none was presented, or the session behind it is expired, revoked, or belongs to a member who can no longer sign in. This status means the session is dead and nothing else does — a wrong *current* password on change-password is a 400 with a `currentPassword` field error, not this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ACCESS_DENIED` — Authenticated, but lacking the permission the endpoint declares. The session is valid; do not sign the operator out. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NOT_FOUND` — A referenced entity does not exist, or the URL matches no endpoint. Also returned for a known path called with an unsupported method, as 405. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
