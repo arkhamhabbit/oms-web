@@ -2,13 +2,40 @@ import type { components } from '@/api/schema.gen'
 import { formatDateTime } from '@/lib/dates'
 import type { FieldLabels } from '@/lib/field-labels'
 import { titleCaseCode } from '@/lib/labels'
-import { NOTIFICATION_WORDING, type NotificationType } from '@/lib/notification-wording'
 
 export type NotificationSettings = components['schemas']['NotificationSettingsResponse']
 export type NotificationSettingsRequest = components['schemas']['UpdateNotificationSettingsRequest']
 export type MemberNotification = components['schemas']['NotificationResponse']
 export type NotificationDelivery = components['schemas']['DeliveryResponse']
 export type NotificationStatus = components['schemas']['MemberNotificationStatusResponse']
+
+export type NotificationType = NonNullable<MemberNotification['type']>
+export type NotificationGroup = NonNullable<MemberNotification['group']>
+
+/**
+ * The three groups as the member sees them, in the order they are shown. The words of each
+ * notification are not kept here: they are read from the messages (W7.1).
+ */
+export const NOTIFICATION_GROUPS: { group: NotificationGroup; title: string }[] = [
+  { group: 'ORDER_UPDATES', title: 'Order updates' },
+  { group: 'REMINDERS', title: 'Reminders' },
+  { group: 'REWARDS_AND_OFFERS', title: 'Rewards and offers' },
+]
+
+/** Which group of the member's choices each type belongs to (not wording, so it lives here). */
+export const NOTIFICATION_GROUP_OF: Record<NotificationType, NotificationGroup> = {
+  ORDER_CONFIRMED: 'ORDER_UPDATES',
+  ORDER_SHIPPED: 'ORDER_UPDATES',
+  ORDER_OUT_FOR_DELIVERY: 'ORDER_UPDATES',
+  ORDER_DELIVERED: 'ORDER_UPDATES',
+  GOAL_REACHED: 'REMINDERS',
+  CLAIM_EXPIRING: 'REMINDERS',
+  STEPS_REMINDER: 'REMINDERS',
+  STREAK_AT_RISK: 'REMINDERS',
+  MILESTONE_REWARD: 'REWARDS_AND_OFFERS',
+  NEW_REWARD: 'REWARDS_AND_OFFERS',
+  REWARD_EXPIRING: 'REWARDS_AND_OFFERS',
+}
 
 export const MEMBERS_CHOICE =
   'Members can turn Reminders and Rewards and offers off in the app. Order updates cannot be turned off by a member.'
@@ -135,7 +162,7 @@ export function typeText(type: string | undefined): string {
   if (!type) {
     return ''
   }
-  return NOTIFICATION_WORDING[type as NotificationType]?.label ?? titleCaseCode(type)
+  return titleCaseCode(type)
 }
 
 /** What became of a notification. `RELEASED` is published for the app's server, not yet sent. */

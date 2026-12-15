@@ -7,13 +7,35 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BreadcrumbProvider } from '@/layouts/breadcrumb-context'
-import { NOTIFICATION_WORDING, type NotificationType } from '@/lib/notification-wording'
-import { CHANGES_APPLY, MEMBERS_CHOICE, QUIET_HOURS_MEANS } from '@/lib/notifications'
+import {
+  CHANGES_APPLY,
+  MEMBERS_CHOICE,
+  NOTIFICATION_GROUP_OF,
+  QUIET_HOURS_MEANS,
+  type NotificationType,
+} from '@/lib/notifications'
 import NotificationsPage from '@/pages/NotificationsPage'
 
 installRadixPolyfills()
 
-const TYPES = Object.keys(NOTIFICATION_WORDING) as NotificationType[]
+const TYPES = Object.keys(NOTIFICATION_GROUP_OF) as NotificationType[]
+// What the messages API serves for each push (W7.1): the page keeps no copy of it.
+const WORDING = Object.fromEntries(
+  TYPES.map((t) => [
+    t,
+    {
+      channel: 'PUSH',
+      type: t,
+      name: `Name of ${t}`,
+      whenSent: `When ${t} is sent.`,
+      title: `Title of ${t}`,
+      body: `Body of ${t}`,
+    },
+  ])
+) as unknown as Record<
+  NotificationType,
+  { name: string; whenSent: string; title: string; body: string }
+>
 const SETTINGS = {
   switches: Object.fromEntries(TYPES.map((t) => [t, true])),
   stepsReminderAt: '19:00',
@@ -33,12 +55,22 @@ let write: () => Response
 
 beforeEach(() => {
   resetFetch()
-  permissions = ['notifications.read', 'notifications.manage']
+  permissions = ['notifications.read', 'notifications.manage', 'messages.read']
   settings = SETTINGS
   write = () => json(200, { ...SETTINGS, version: 4 })
   respondWith((call) => {
     if (call.url.pathname === '/api/admin/profile') {
       return json(200, { id: 'a', email: 'a@b.c', name: 'A', permissions, roles: [], version: 1 })
+    }
+    if (call.url.pathname === '/api/admin/messages') {
+      return json(
+        200,
+        TYPES.map((t) => WORDING[t])
+      )
+    }
+    const one = call.url.pathname.match(/^\/api\/admin\/messages\/PUSH\/(\w+)$/)
+    if (one) {
+      return json(200, WORDING[one[1] as NotificationType])
     }
     return call.method === 'GET' ? json(200, settings) : write()
   })
@@ -59,7 +91,16 @@ async function open() {
       </BreadcrumbProvider>
     </QueryClientProvider>
   )
-  await screen.findByRole('switch', { name: 'Order confirmed' })
+  if (permissions.includes('messages.read')) {
+    await screen.findByRole('switch', { name: WORDING.ORDER_CONFIRMED.name }, { timeout: 5000 })
+    // every type's words arrive on a request of their own
+    for (const type of TYPES) {
+      await screen.findByText(WORDING[type].title, {}, { timeout: 5000 })
+    }
+  } else {
+    // without messages.read the wording cannot be read; the switches still work
+    await screen.findByRole('switch', { name: 'Order confirmed' })
+  }
   // the profile answers after the settings may have; Save appears once it has
   if (permissions.includes('notifications.manage')) {
     await screen.findByRole('button', { name: 'Save' })
@@ -85,11 +126,17 @@ describe('notification settings', () => {
         .closest('[data-slot="card"]') as HTMLElement
       expect(within(card).getAllByRole('switch')).toHaveLength(types.length)
       for (const type of types) {
-        const wording = NOTIFICATION_WORDING[type]
-        expect(within(card).getByRole('switch', { name: wording.label })).toBeTruthy()
-        expect(within(card).getByText(wording.when)).toBeTruthy()
+        const wording = WORDING[type]
+        expect(within(card).getByRole('switch', { name: wording.name })).toBeTruthy()
+        expect(within(card).getByText(wording.whenSent)).toBeTruthy()
         const words = within(card).getByTestId(`wording-${type}`)
         expect(words.textContent).toBe(wording.title + wording.body)
+        // the wording is edited on the Messages page
+        expect(
+          within(words.parentElement as HTMLElement)
+            .getByRole('link', { name: 'Edit wording' })
+            .getAttribute('href')
+        ).toBe(`/messages/push/${type}`)
       }
     }
     expect(screen.getByText(MEMBERS_CHOICE)).toBeTruthy()
@@ -100,7 +147,7 @@ describe('notification settings', () => {
 
   it.each(TYPES)('switches %s off and saves the whole record', async (type) => {
     const user = await open()
-    await user.click(screen.getByRole('switch', { name: NOTIFICATION_WORDING[type].label }))
+    await user.click(screen.getByRole('switch', { name: WORDING[type].name }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(writes()).toHaveLength(1))
     const record: Record<string, unknown> = { ...SETTINGS }

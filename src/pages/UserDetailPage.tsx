@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
 import { MemberTierCard } from '@/components/membership/MemberTierCard'
 import { MemberStepsCard } from '@/components/steps/MemberStepsCard'
+import { MemberEmailsCard } from '@/components/notifications/MemberEmailsCard'
 import { MemberNotificationsCard } from '@/components/notifications/MemberNotificationsCard'
 import { MemberRewardsCard } from '@/components/rewards/MemberRewardsCard'
 import { UserAddressesCard, UserProfileChangesCard } from '@/components/users/UserProfileCards'
@@ -123,6 +124,7 @@ function UserDetailPage() {
       )}
       {has('steps.read') && <MemberStepsCard userId={user.id!} />}
       {has('notifications.read') && <MemberNotificationsCard userId={user.id!} />}
+      {has('notifications.read') && <MemberEmailsCard userId={user.id!} />}
       {canSuspend && <LifecycleCard user={user} onError={fail} />}
     </div>
   )
