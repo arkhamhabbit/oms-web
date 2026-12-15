@@ -2,12 +2,14 @@ import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { useMessagesQuery, usePushWordingQueries } from '@/api/messages'
 import {
   useNotificationSettingsQuery,
   useUpdateNotificationSettingsMutation,
 } from '@/api/notifications'
 import { usePermissions } from '@/auth/usePermissions'
 import { NoticeBanner, noticeFromError, type Notice } from '@/components/common/NoticeBanner'
+import { pushMessagePath } from '@/lib/messages'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -16,14 +18,12 @@ import { Switch } from '@/components/ui/switch'
 import { useBreadcrumb } from '@/layouts/breadcrumb-context'
 import { isApiError, type ApiFieldError } from '@/lib/api-error'
 import { formatDateTime } from '@/lib/dates'
+import { titleCaseCode } from '@/lib/labels'
 import { describeFieldError } from '@/lib/field-labels'
 import {
-  NOTIFICATION_GROUPS,
-  NOTIFICATION_WORDING,
-  type NotificationType,
-} from '@/lib/notification-wording'
-import {
   CHANGES_APPLY,
+  NOTIFICATION_GROUPS,
+  NOTIFICATION_GROUP_OF,
   MEMBERS_CHOICE,
   NOTIFICATION_SETTINGS_LABELS,
   QUIET_HOURS_MEANS,
@@ -33,10 +33,11 @@ import {
   toSettingsRequest,
   wholeNumber,
   type NotificationSettings,
+  type NotificationType,
   type TimingField,
 } from '@/lib/notifications'
 
-const TYPES = Object.keys(NOTIFICATION_WORDING) as NotificationType[]
+const TYPES = Object.keys(NOTIFICATION_GROUP_OF) as NotificationType[]
 
 function NotificationsPage() {
   useBreadcrumb([{ label: 'Notifications' }])
@@ -96,6 +97,14 @@ function SettingsForm({
   const { has } = usePermissions()
   const canManage = has('notifications.manage')
   const update = useUpdateNotificationSettingsMutation()
+  // The words and the "when" come from the messages (W7.1), not from a copy kept here.
+  const canSeeMessages = has('messages.read')
+  const list = useMessagesQuery(canSeeMessages)
+  const messages = new Map(
+    (list.data ?? []).filter((m) => m.channel === 'PUSH').map((m) => [m.type, m])
+  )
+  const wordingQueries = usePushWordingQueries(TYPES, canSeeMessages)
+  const words = new Map(TYPES.map((t, i) => [t, wordingQueries[i]?.data]))
   const [form, setForm] = React.useState(() => toSettingsForm(record))
   const [fieldErrors, setFieldErrors] = React.useState<ApiFieldError[]>([])
   const [notice, setNotice] = React.useState<Notice | undefined>()
@@ -150,22 +159,31 @@ function SettingsForm({
             <CardTitle>{title}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y">
-            {TYPES.filter((type) => NOTIFICATION_WORDING[type].group === group).map((type) => {
-              const wording = NOTIFICATION_WORDING[type]
+            {TYPES.filter((type) => NOTIFICATION_GROUP_OF[type] === group).map((type) => {
+              const message = messages.get(type)
+              const current = words.get(type)
               const id = `notify-${type}`
               const errors = switchErrors(type)
               return (
                 <div key={type} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="flex-1">
-                    <Label htmlFor={id}>{wording.label}</Label>
-                    <p className="text-xs text-muted-foreground">{wording.when}</p>
+                    <Label htmlFor={id}>{message?.name ?? titleCaseCode(type)}</Label>
+                    <p className="text-xs text-muted-foreground">{message?.whenSent}</p>
                     <div
                       data-testid={`wording-${type}`}
                       className="mt-2 rounded-md bg-muted p-2 text-sm"
                     >
-                      <p className="font-medium">{wording.title}</p>
-                      <p>{wording.body}</p>
+                      <p className="font-medium">{current?.title ?? '…'}</p>
+                      <p>{current?.body}</p>
                     </div>
+                    {canSeeMessages && (
+                      <Link
+                        to={pushMessagePath(type)}
+                        className="mt-1 inline-block text-sm underline"
+                      >
+                        Edit wording
+                      </Link>
+                    )}
                     <FieldErrors id={`${id}-error`} errors={errors} />
                   </div>
                   <Switch

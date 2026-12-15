@@ -30,6 +30,9 @@ import EarnVersionPage from '@/pages/EarnVersionPage'
 import RewardsPage from '@/pages/RewardsPage'
 import StepsPage from '@/pages/StepsPage'
 import NotificationsPage from '@/pages/NotificationsPage'
+import MessagesPage from '@/pages/MessagesPage'
+import MessageEditPage from '@/pages/MessageEditPage'
+import MessageLayoutPage from '@/pages/MessageLayoutPage'
 import RewardFormPage from '@/pages/RewardFormPage'
 import RewardDetailPage from '@/pages/RewardDetailPage'
 import InvitesPage from '@/pages/InvitesPage'
@@ -203,6 +206,30 @@ export const router = createBrowserRouter([
             element: (
               <RequirePermission permission="notifications.read">
                 <NotificationsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: '/messages',
+            element: (
+              <RequirePermission permission="messages.read">
+                <MessagesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: '/messages/layout',
+            element: (
+              <RequirePermission permission="messages.read">
+                <MessageLayoutPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: '/messages/:channel/:type',
+            element: (
+              <RequirePermission permission="messages.read">
+                <MessageEditPage />
               </RequirePermission>
             ),
           },

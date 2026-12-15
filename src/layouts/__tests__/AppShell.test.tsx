@@ -13,7 +13,7 @@ beforeEach(() => {
       id: 'a',
       email: 'a@b.c',
       name: 'A',
-      permissions: ['steps.read', 'notifications.read'],
+      permissions: ['steps.read', 'notifications.read', 'messages.read'],
       roles: [],
       version: 1,
     })
@@ -23,6 +23,7 @@ beforeEach(() => {
 describe('the side menu', () => {
   it.each([
     ['/notifications', 'Notifications'],
+    ['/messages', 'Messages'],
     ['/steps', 'Daily step goal'],
   ])('on %s marks only %s as the current page', async (path, label) => {
     const router = createMemoryRouter(
